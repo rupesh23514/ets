@@ -17,35 +17,50 @@ function RegisterPage() {
       setIsLoading(true);
       setError('');
       
-      console.log('Registering user:', data.email);
+      console.log('Starting registration for:', data.email);
       
-      // Try signup with our AuthContext method which handles both test and real accounts
+      // Validate password strength
+      if (data.password.length < 6) {
+        throw new Error('Password must be at least 6 characters long');
+      }
+      
+      // Use enhanced signUp that always requires email verification
       const result = await signUp(data.email, data.password, {
         fullName: data.fullName,
       });
       
       console.log('Registration result:', result);
       
-      // Check if this is a test account (@example.com or @test.com)
-      if (data.email.includes('@example.com') || data.email.includes('@test.com')) {
-        console.log('Test account created, redirecting to events');
-        // Test accounts are auto-verified and logged in
-        navigate('/events');
-      } else {
-        // For real accounts, redirect to verification page
-        console.log('Real account created, redirecting to verification page');
+      // All users need email verification now
+      if (result.emailVerificationRequired || result.user) {
+        console.log('Email verification required, redirecting to verification page');
         navigate('/verification', { 
-          state: { email: data.email } 
+          state: { 
+            email: data.email,
+            message: result.message || 'Registration successful! Please check your email and click the verification link to complete your account setup.'
+          } 
+        });
+      } else {
+        // Fallback in case verification is bypassed
+        console.log('Registration completed, redirecting to login');
+        navigate('/login', {
+          state: {
+            message: 'Registration successful! Please log in.'
+          }
         });
       }
     } catch (err) {
       console.error('Registration error:', err);
       
       // Show user-friendly error message
-      if (err.message?.includes('already registered')) {
-        setError('This email is already registered. Please log in or use password reset.');
+      if (err.message?.includes('already registered') || err.message?.includes('already been registered')) {
+        setError('This email is already registered. Please sign in or use the forgot password option.');
       } else if (err.message?.includes('password')) {
-        setError('Password issue: ' + err.message);
+        setError('Password requirements not met: ' + err.message);
+      } else if (err.message?.includes('invalid email') || err.message?.includes('Invalid email')) {
+        setError('Please enter a valid email address.');
+      } else if (err.message?.includes('User already registered')) {
+        setError('This email is already in use. Please try logging in or use a different email.');
       } else {
         setError(err.message || 'Failed to create account. Please try again.');
       }

@@ -14,9 +14,9 @@ const eventData = [
       zipCode: "600001"
     },
     venue: "Chennai Cultural Center",
-    eventDate: "2025-12-10T16:00:00.000Z",
-    dateTime: "2025-12-10T16:00:00.000Z",
-    endDateTime: "2025-12-12T22:00:00.000Z",
+    eventDate: "2025-11-26T16:00:00.000Z",
+    dateTime: "2025-11-26T16:00:00.000Z",
+    endDateTime: "2025-11-27T22:00:00.000Z",
     category: "Entertainment",
     language: "Tamil",
     ageRestriction: "All ages",
@@ -25,6 +25,26 @@ const eventData = [
     availableSeats: 300,
     ticketsAvailable: 300,
     seatingType: "general",
+    ticketTypes: [
+      {
+        id: "general",
+        name: "General",
+        description: "Standard seating with great view of the stage",
+        price: 1000
+      },
+      {
+        id: "premium", 
+        name: "Premium",
+        description: "Enhanced seating closer to the stage with complimentary refreshments",
+        price: 1800
+      },
+      {
+        id: "vip",
+        name: "VIP",
+        description: "Front row seating with meet & greet opportunity and exclusive merchandise",
+        price: 3000
+      }
+    ],
     organizer: {
       name: "Tamil Arts Foundation",
       email: "info@tamilarts.org",
@@ -57,9 +77,9 @@ const eventData = [
       zipCode: "641018"
     },
     venue: "Codissia Trade Complex",
-    eventDate: "2025-09-05T09:00:00.000Z",
-    dateTime: "2025-09-05T09:00:00.000Z",
-    endDateTime: "2025-09-07T18:00:00.000Z",
+    eventDate: "2025-11-27T09:00:00.000Z",
+    dateTime: "2025-11-27T09:00:00.000Z",
+    endDateTime: "2025-11-28T18:00:00.000Z",
     category: "Technology",
     language: "English",
     ageRestriction: "18+",
@@ -68,6 +88,26 @@ const eventData = [
     availableSeats: 500,
     ticketsAvailable: 500,
     seatingType: "general",
+    ticketTypes: [
+      {
+        id: "student",
+        name: "Student",
+        description: "Discounted rate for students with valid ID",
+        price: 1200
+      },
+      {
+        id: "professional", 
+        name: "Professional",
+        description: "Standard professional rate with access to all sessions",
+        price: 2500
+      },
+      {
+        id: "premium",
+        name: "Premium",
+        description: "Includes networking dinner and priority access to workshops",
+        price: 4000
+      }
+    ],
     organizer: {
       name: "TamilTech Association",
       email: "info@tamiltech.org",
@@ -89,9 +129,9 @@ const eventData = [
       zipCode: "625020"
     },
     venue: "Tamukkam Exhibition Center",
-    eventDate: "2025-11-15T11:00:00.000Z",
-    dateTime: "2025-11-15T11:00:00.000Z",
-    endDateTime: "2025-11-17T22:00:00.000Z",
+    eventDate: "2025-11-28T11:00:00.000Z",
+    dateTime: "2025-11-28T11:00:00.000Z",
+    endDateTime: "2025-11-29T22:00:00.000Z",
     category: "Food & Drink",
     language: "Tamil",
     ageRestriction: "All ages",
@@ -121,9 +161,9 @@ const eventData = [
       zipCode: "94105"
     },
     venue: "Tech Center",
-    eventDate: "2025-12-15T09:00:00.000Z",
-    dateTime: "2025-12-15T09:00:00.000Z",
-    endDateTime: "2025-12-15T18:00:00.000Z",
+    eventDate: "2025-11-29T09:00:00.000Z",
+    dateTime: "2025-11-29T09:00:00.000Z",
+    endDateTime: "2025-11-29T18:00:00.000Z",
     category: "Technology",
     language: "English",
     ageRestriction: "All ages",
@@ -164,9 +204,9 @@ const eventData = [
       zipCode: "90001"
     },
     venue: "City Amphitheater",
-    eventDate: "2025-11-20T10:00:00.000Z",
-    dateTime: "2025-11-20T10:00:00.000Z",
-    endDateTime: "2025-11-22T23:00:00.000Z",
+    eventDate: "2025-11-29T10:00:00.000Z",
+    dateTime: "2025-11-29T10:00:00.000Z",
+    endDateTime: "2025-11-30T23:00:00.000Z",
     category: "Entertainment",
     language: "English",
     ageRestriction: "18+",
@@ -207,9 +247,9 @@ const eventData = [
       zipCode: "60007"
     },
     venue: "Convention Center",
-    eventDate: "2025-10-05T11:00:00.000Z",
-    dateTime: "2025-10-05T11:00:00.000Z",
-    endDateTime: "2025-10-05T20:00:00.000Z",
+    eventDate: "2025-11-30T11:00:00.000Z",
+    dateTime: "2025-11-30T11:00:00.000Z",
+    endDateTime: "2025-11-30T20:00:00.000Z",
     category: "Food",
     language: "English",
     ageRestriction: "21+",
@@ -250,9 +290,9 @@ const eventData = [
       zipCode: "10001"
     },
     venue: "Grand Conference Hall",
-    eventDate: "2025-09-18T08:00:00.000Z",
-    dateTime: "2025-09-18T08:00:00.000Z",
-    endDateTime: "2025-09-19T17:00:00.000Z",
+    eventDate: "2025-11-26T08:00:00.000Z",
+    dateTime: "2025-11-26T08:00:00.000Z",
+    endDateTime: "2025-11-27T17:00:00.000Z",
     category: "Business",
     language: "English",
     ageRestriction: "All ages",
@@ -293,9 +333,9 @@ const eventData = [
       zipCode: "33130"
     },
     venue: "Metropolitan Museum",
-    eventDate: "2025-08-10T10:00:00.000Z",
-    dateTime: "2025-08-10T10:00:00.000Z",
-    endDateTime: "2025-08-20T19:00:00.000Z",
+    eventDate: "2025-11-26T10:00:00.000Z",
+    dateTime: "2025-11-26T10:00:00.000Z",
+    endDateTime: "2025-11-30T19:00:00.000Z",
     category: "Arts",
     language: "Multiple",
     ageRestriction: "All ages",
@@ -336,9 +376,9 @@ const eventData = [
       zipCode: "02108"
     },
     venue: "City Theater",
-    eventDate: "2025-07-25T19:00:00.000Z",
-    dateTime: "2025-07-25T19:00:00.000Z",
-    endDateTime: "2025-07-25T22:00:00.000Z",
+    eventDate: "2025-11-28T19:00:00.000Z",
+    dateTime: "2025-11-28T19:00:00.000Z",
+    endDateTime: "2025-11-28T22:00:00.000Z",
     category: "Entertainment",
     language: "English",
     ageRestriction: "18+",
@@ -379,9 +419,9 @@ const eventData = [
       zipCode: "80202"
     },
     venue: "Community Center",
-    eventDate: "2025-06-12T09:00:00.000Z",
-    dateTime: "2025-06-12T09:00:00.000Z",
-    endDateTime: "2025-06-12T17:00:00.000Z",
+    eventDate: "2025-11-29T09:00:00.000Z",
+    dateTime: "2025-11-29T09:00:00.000Z",
+    endDateTime: "2025-11-29T17:00:00.000Z",
     category: "Health",
     language: "English",
     ageRestriction: "All ages",
@@ -422,7 +462,7 @@ const eventData = [
       zipCode: "78701"
     },
     venue: "Downtown Theater",
-    eventDate: "2025-05-20T10:00:00.000Z",
+    eventDate: "2025-11-27T10:00:00.000Z",
     dateTime: "2025-05-20T10:00:00.000Z",
     endDateTime: "2025-05-25T23:00:00.000Z",
     category: "Entertainment",
@@ -465,7 +505,7 @@ const eventData = [
       zipCode: "98101"
     },
     venue: "Exhibition Hall",
-    eventDate: "2025-04-15T10:00:00.000Z",
+    eventDate: "2025-11-28T10:00:00.000Z",
     dateTime: "2025-04-15T10:00:00.000Z",
     endDateTime: "2025-04-17T18:00:00.000Z",
     category: "Lifestyle",
@@ -508,7 +548,7 @@ const eventData = [
       zipCode: "95110"
     },
     venue: "Science Center",
-    eventDate: "2025-03-10T09:00:00.000Z",
+    eventDate: "2025-11-29T09:00:00.000Z",
     dateTime: "2025-03-10T09:00:00.000Z",
     endDateTime: "2025-03-10T17:00:00.000Z",
     category: "Education",
@@ -551,7 +591,7 @@ const eventData = [
       zipCode: "97205"
     },
     venue: "Central Library",
-    eventDate: "2025-02-05T10:00:00.000Z",
+    eventDate: "2025-11-26T10:00:00.000Z",
     dateTime: "2025-02-05T10:00:00.000Z",
     endDateTime: "2025-02-05T18:00:00.000Z",
     category: "Education",
@@ -594,7 +634,7 @@ const eventData = [
       zipCode: "48226"
     },
     venue: "Auto Convention Center",
-    eventDate: "2025-01-15T10:00:00.000Z",
+    eventDate: "2025-11-30T10:00:00.000Z",
     dateTime: "2025-01-15T10:00:00.000Z",
     endDateTime: "2025-01-19T19:00:00.000Z",
     category: "Automotive",

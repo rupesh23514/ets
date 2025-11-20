@@ -15,13 +15,13 @@ const EventCreatePage = () => {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    category: '',
+    category: 'Entertainment',
     venueType: 'indoor',
     location: {
       address: '',
       city: '',
       state: '',
-      country: '',
+      country: 'India',
       zipCode: '',
     },
     eventDate: {
@@ -32,12 +32,12 @@ const EventCreatePage = () => {
     ticketTiers: [
       {
         name: 'General Admission',
-        price: 0,
+        price: 100,
         capacity: 100,
         description: 'Standard entry ticket',
       }
     ],
-    refundPolicy: 'No refunds',
+    refundPolicy: 'No refunds allowed',
     tags: [],
   });
 
@@ -126,20 +126,60 @@ const EventCreatePage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     
+    // Validate required fields
+    if (!formData.title.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Event title is required",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!formData.description.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Event description is required",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!formData.eventDate.startDate) {
+      toast({
+        title: "Validation Error",
+        description: "Start date is required",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     try {
       setIsLoading(true);
       
-      // First, upload poster image to Cloudinary via backend
-      const posterData = new FormData();
-      posterData.append('file', posterFile);
-      
-      const uploadResponse = await axios.post('/api/events/upload-image', posterData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-      
-      const posterImage = uploadResponse.data;
+      // First, upload poster image to Cloudinary via backend if provided
+      let posterImage = null;
+      if (posterFile) {
+        try {
+          const posterData = new FormData();
+          posterData.append('image', posterFile);
+          
+          const uploadResponse = await axios.post('/api/events/upload', posterData, {
+            headers: {
+              'Content-Type': 'multipart/form-data',
+            },
+          });
+          
+          posterImage = uploadResponse.data;
+        } catch (uploadError) {
+          console.warn('Image upload failed, proceeding without image:', uploadError);
+          toast({
+            title: "Warning",
+            description: "Image upload failed, but event will be created without image",
+            variant: "warning",
+          });
+        }
+      }
       
       // Then create event
       const response = await axios.post('/api/events', {
@@ -152,12 +192,13 @@ const EventCreatePage = () => {
         description: "Event created successfully",
       });
       
-      navigate(`/dashboard/events/${response.data._id}`);
+      // Navigate to event management page or dashboard
+      navigate('/dashboard/events');
     } catch (error) {
       console.error('Error creating event:', error);
       toast({
         title: "Error",
-        description: error.response?.data?.message || "Failed to create event",
+        description: error.response?.data?.message || "Failed to create event. Please check all required fields.",
         variant: "destructive",
       });
     } finally {
@@ -474,7 +515,7 @@ const EventCreatePage = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium mb-1">
-                      Price ($)*
+                      Price (₹)*
                     </label>
                     <input
                       type="number"

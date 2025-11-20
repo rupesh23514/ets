@@ -51,6 +51,7 @@ router.put('/:id', protect, authorize('organizer', 'admin'), updateEvent);
 router.delete('/:id', protect, authorize('organizer', 'admin'), deleteEvent);
 router.put('/:id/submit', protect, authorize('organizer'), submitEventForApproval);
 router.post('/upload', protect, authorize('organizer', 'admin'), upload.single('image'), uploadPosterImage);
+router.post('/upload-image', protect, authorize('organizer', 'admin'), upload.single('file'), uploadPosterImage);
 router.post('/:id/block-seats', protect, blockSeats);
 router.post('/:id/unblock-seats', protect, unblockSeats);
 

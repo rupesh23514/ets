@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Custom Dropdown Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .demo-container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+        }
+
+        /* Custom Select Dropdown */
+        .custom-select {
+            position: relative;
+            display: inline-block;
+            min-width: 200px;
+            margin: 10px;
+        }
+
+        .select-selected {
+            background-color: #374151;
+            color: #d1d5db;
+            padding: 12px 40px 12px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s ease;
+            width: 100%;
+            text-align: left;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .select-selected:hover {
+            background-color: #4b5563;
+            color: #a78bfa;
+        }
+
+        .select-selected .user-info {
+            display: flex;
+            align-items: center;
+        }
+
+        .select-selected .user-icon {
+            width: 20px;
+            height: 20px;
+            margin-right: 8px;
+            fill: currentColor;
+        }
+
+        .select-selected .arrow {
+            width: 0;
+            height: 0;
+            border: 6px solid transparent;
+            border-color: #d1d5db transparent transparent transparent;
+            transition: transform 0.2s ease;
+        }
+
+        .select-selected.active .arrow {
+            transform: rotate(180deg);
+        }
+
+        .select-items {
+            position: absolute;
+            background-color: white;
+            top: 100%;
+            left: 0;
+            right: 0;
+            z-index: 99;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e5e7eb;
+            margin-top: 4px;
+            overflow: hidden;
+            display: none;
+            animation: slideDown 0.15s ease-out;
+        }
+
+        .select-items.show {
+            display: block;
+        }
+
+        .select-items div {
+            color: #374151;
+            padding: 12px 16px;
+            border-bottom: 1px solid #f3f4f6;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.15s ease;
+            display: flex;
+            align-items: center;
+        }
+
+        .select-items div:last-child {
+            border-bottom: none;
+        }
+
+        .select-items div:hover {
+            background-color: #f9fafb;
+        }
+
+        .select-items div.sign-out {
+            color: #dc2626;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .select-items div.sign-out:hover {
+            background-color: #fef2f2;
+        }
+
+        .select-items div .icon {
+            width: 16px;
+            height: 16px;
+            margin-right: 12px;
+            fill: currentColor;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .demo-text {
+            color: #666;
+            margin-top: 30px;
+            max-width: 400px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="demo-container">
+        <h1>Custom User Dropdown</h1>
+        
+        <div class="custom-select" id="userDropdown">
+            <div class="select-selected" id="selectButton">
+                <div class="user-info">
+                    <svg class="user-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    </svg>
+                    <span>Hi, Test</span>
+                </div>
+                <div class="arrow"></div>
+            </div>
+            <div class="select-items" id="selectItems">
+                <div onclick="selectOption(this, '/dashboard')">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                    </svg>
+                    Dashboard
+                </div>
+                <div onclick="selectOption(this, '/profile')">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    </svg>
+                    Profile
+                </div>
+                <div class="sign-out" onclick="selectOption(this, 'signout')">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                    </svg>
+                    Sign out
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-text">
+            <p>Click the dropdown to see the options. This demonstrates the same functionality you wanted for your "Hi, Test" user menu.</p>
+            <p>Features: Click to open/close, click outside to close, smooth animations, and selectable options.</p>
+        </div>
+    </div>
+
+    <script>
+        const selectButton = document.getElementById('selectButton');
+        const selectItems = document.getElementById('selectItems');
+        
+        // Toggle dropdown
+        selectButton.addEventListener('click', function(e) {
+            e.stopPropagation();
+            toggleDropdown();
+        });
+        
+        function toggleDropdown() {
+            const isOpen = selectItems.classList.contains('show');
+            if (isOpen) {
+                closeDropdown();
+            } else {
+                openDropdown();
+            }
+        }
+        
+        function openDropdown() {
+            selectItems.classList.add('show');
+            selectButton.classList.add('active');
+        }
+        
+        function closeDropdown() {
+            selectItems.classList.remove('show');
+            selectButton.classList.remove('active');
+        }
+        
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!document.getElementById('userDropdown').contains(e.target)) {
+                closeDropdown();
+            }
+        });
+        
+        // Handle option selection
+        function selectOption(element, action) {
+            const optionText = element.textContent.trim();
+            console.log('Selected:', optionText, 'Action:', action);
+            
+            // You can add navigation logic here
+            if (action === '/dashboard') {
+                alert('Navigating to Dashboard...');
+            } else if (action === '/profile') {
+                alert('Navigating to Profile...');
+            } else if (action === 'signout') {
+                alert('Signing out...');
+            }
+            
+            closeDropdown();
+        }
+        
+        // Handle escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeDropdown();
+            }
+        });
+    </script>
+</body>
+</html>

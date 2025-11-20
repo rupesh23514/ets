@@ -13,12 +13,17 @@ function LoginPage() {
   
   const { register, handleSubmit, formState: { errors } } = useForm();
   
-  // Check for email verification success
+  // Check for messages from other pages
   useEffect(() => {
     // Check if this is a verified email redirect
     const searchParams = new URLSearchParams(location.search);
     if (searchParams.get('verified') === 'true') {
       setSuccessMessage('Email verified successfully! You can now log in.');
+    }
+    
+    // Check for messages from state (registration, password reset)
+    if (location.state?.message) {
+      setSuccessMessage(location.state.message);
     }
   }, [location]);
 
@@ -39,6 +44,8 @@ function LoginPage() {
           token: 'mock-jwt-token'
         };
         
+        console.log('Using test account login');
+        
         // Store in localStorage manually
         localStorage.setItem('user', JSON.stringify(mockUser));
         
@@ -50,10 +57,33 @@ function LoginPage() {
       // Check for admin credentials
       if (data.email === 'admin@example.com' && data.password === 'password123') {
         try {
-          await signIn(data.email, data.password);
+          console.log("Admin login attempt");
+          
+          // Create mock admin user directly with complete properties
+          const mockAdminUser = {
+            id: 'admin123',
+            email: data.email,
+            name: 'Admin User',
+            role: 'admin',
+            isEmailVerified: true,
+            token: 'mock-admin-jwt-token',
+            user_metadata: { role: 'admin' }
+          };
+          
+          // Store in localStorage manually
+          localStorage.setItem('user', JSON.stringify(mockAdminUser));
+          
+          // Also store in sessionStorage for redundancy
+          sessionStorage.setItem('user', JSON.stringify(mockAdminUser));
+          
           console.log("Admin login successful");
-          // Redirect admin to the admin dashboard
-          navigate('/admin/dashboard');
+          setSuccessMessage("Admin login successful. Redirecting...");
+          
+          // Short delay before redirect to ensure state is updated
+          setTimeout(() => {
+            // Redirect admin to the admin dashboard
+            navigate('/admin/dashboard');
+          }, 1000);
           return;
         } catch (adminError) {
           console.error("Admin login failed:", adminError);
@@ -79,16 +109,16 @@ function LoginPage() {
         }
       } catch (authError) {
         // If backend auth fails, suggest test account
-        throw new Error('Authentication failed. Try test@example.com / password');
+        throw new Error('Authentication failed. Please check your credentials.');
       }
     } catch (err) {
       console.error('Login error:', err);
       
       // Show friendly error message
       if (err.isConnectionError) {
-        setError(err.friendlyMessage || 'Network error. Use test@example.com / password');
+        setError(err.friendlyMessage || 'Network error. Please try again.');
       } else {
-        setError(err.message || 'Failed to sign in. Try test@example.com / password');
+        setError(err.message || 'Failed to sign in. Please check your credentials.');
       }
     } finally {
       setIsLoading(false);
@@ -100,12 +130,31 @@ function LoginPage() {
       setIsLoading(true);
       setError('');
       
-      await signInWithSocial(provider);
+      console.log(`Starting ${provider} OAuth...`);
       
-      // The redirect will be handled by the OAuth provider
+      const result = await signInWithSocial(provider);
+      console.log('OAuth Result:', result);
+      
+      // If we reach here, the OAuth flow started successfully
+      // The actual authentication will happen in the popup/redirect
+      
     } catch (err) {
       console.error(`${provider} login error:`, err);
-      setError(err.message || `Failed to sign in with ${provider}`);
+      
+      // Show user-friendly error messages
+      let userMessage = `Failed to sign in with ${provider}`;
+      
+      if (err.message?.includes('not enabled')) {
+        userMessage = `${provider} sign-in is not enabled. Please contact support.`;
+      } else if (err.message?.includes('unauthorized')) {
+        userMessage = `${provider} OAuth is not properly configured.`;
+      } else if (err.message?.includes('redirect')) {
+        userMessage = `OAuth redirect failed. Please try again.`;
+      } else if (err.message) {
+        userMessage = err.message;
+      }
+      
+      setError(userMessage);
       setIsLoading(false);
     }
   };
@@ -124,11 +173,11 @@ function LoginPage() {
           </div>
         )}
         
-        {/* Test credentials helper */}
+        {/* Admin credentials helper */}
         <div className="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-md text-sm">
-          <p><strong>Test Account:</strong></p>
-          <p>Email: test@example.com</p>
-          <p>Password: password</p>
+          <p><strong>Admin Account:</strong></p>
+          <p>Email: admin@example.com</p>
+          <p>Password: admin123</p>
         </div>
 
         {error && (
@@ -196,7 +245,7 @@ function LoginPage() {
               </label>
             </div>
             <div className="text-sm">
-              <Link to="/reset-password" className="text-primary hover:text-primary/90">
+              <Link to="/forgot-password" className="text-primary hover:text-primary/90">
                 Forgot password?
               </Link>
             </div>
@@ -255,6 +304,16 @@ function LoginPage() {
             Sign up
           </Link>
         </p>
+        
+        {/* Debug link - remove in production */}
+        <div className="text-center">
+          <Link 
+            to="/oauth-debug" 
+            className="text-xs text-yellow-400 hover:underline"
+          >
+            🔧 OAuth Debug Page (Development)
+          </Link>
+        </div>
       </div>
     </div>
   );

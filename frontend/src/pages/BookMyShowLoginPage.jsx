@@ -41,21 +41,8 @@ function BookMyShowLoginPage() {
       setIsLoading(true);
       setError('');
       
-      // ALWAYS TRY TEST ACCOUNT FIRST for most reliable experience
-      if (data.email === 'test@example.com' && data.password === 'password') {
-        console.log("Using test account login");
-        try {
-          await signIn(data.email, data.password);
-          const redirectTo = location.state?.redirectTo || '/events';
-          navigate(redirectTo);
-          return;
-        } catch (testError) {
-          console.error("Even test account failed:", testError);
-          // If test account fails, show special error
-          setError("System authentication error. Please try again later.");
-          return;
-        }
-      } else if (data.email === 'admin@example.com' && data.password === 'password123') {
+      // Try admin account first for reliable access
+      if (data.email === 'admin@example.com' && data.password === 'admin123') {
         console.log("Using admin account login");
         try {
           await signIn(data.email, data.password);
@@ -94,10 +81,10 @@ function BookMyShowLoginPage() {
         console.error("Sign in error:", signInError);
         // If it's an invalid credentials error, show user-friendly message
         if (signInError.message && signInError.message.includes("Invalid login")) {
-          setError("Invalid email or password. Try test@example.com / password for testing.");
+          setError("Invalid email or password. Please check your credentials.");
         } else {
           // For other errors, show the actual error message
-          setError(signInError.message || "Login failed. Please try test@example.com / password.");
+          setError(signInError.message || "Login failed. Please check your credentials.");
         }
       }
     } catch (err) {
@@ -314,16 +301,6 @@ function BookMyShowLoginPage() {
         {/* For demo purposes */}
         <div className="mt-4 pt-4 border-t border-gray-200">
           <div className="text-xs text-gray-500 text-center mb-2">Test Account</div>
-          <button
-            type="button"
-            onClick={() => {
-              const testData = { email: 'test@example.com', password: 'password' };
-              onSubmit(testData);
-            }}
-            className="w-full py-2 px-4 border border-gray-300 rounded-md text-xs font-medium text-gray-700 hover:bg-gray-50"
-          >
-            Sign in as Test User
-          </button>
         </div>
       </div>
     </div>

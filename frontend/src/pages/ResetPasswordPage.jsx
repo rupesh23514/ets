@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useForm } from 'react-hook-form';
+import { supabase } from '../supabaseClient';
 
 function ResetPasswordPage() {
-  const { resetPassword, supabase } = useAuth();
+  const { resetPassword, updatePassword, loading } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
@@ -15,11 +16,27 @@ function ResetPasswordPage() {
   const { register, handleSubmit, watch, formState: { errors } } = useForm();
   const password = watch('password');
 
-  // Check if we have a token in the URL
+  // Check if we have reset tokens in the URL
   useEffect(() => {
-    const token = searchParams.get('token');
-    if (token) {
+    const accessToken = searchParams.get('access_token');
+    const refreshToken = searchParams.get('refresh_token');
+    const email = searchParams.get('email');
+    
+    if (accessToken && refreshToken) {
+      // User came from password reset link
       setMode('update');
+      
+      // Set the session with the tokens from URL
+      supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken
+      }).then(({ error }) => {
+        if (error) {
+          console.error('Error setting session:', error);
+          setError('Invalid or expired reset link. Please request a new one.');
+          setMode('request');
+        }
+      });
     } else {
       setMode('request');
     }
@@ -30,42 +47,52 @@ function ResetPasswordPage() {
     try {
       setIsLoading(true);
       setError('');
+      setSuccess('');
       
-      await resetPassword(data.email);
+      const result = await resetPassword(data.email);
       
-      setSuccess('Reset password link has been sent to your email. Please check your inbox.');
+      setSuccess(result.message || 'Reset password link has been sent to your email. Please check your inbox.');
     } catch (err) {
       console.error('Password reset request error:', err);
-      setError(err.message || 'Failed to request password reset');
+      
+      if (err.message?.includes('not found')) {
+        setError('No account found with this email address.');
+      } else {
+        setError(err.message || 'Failed to request password reset. Please try again.');
+      }
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Update password with token
+  // Update password with session tokens
   const handleUpdatePassword = async (data) => {
     try {
       setIsLoading(true);
       setError('');
+      setSuccess('');
       
-      const token = searchParams.get('token');
+      await updatePassword(data.password);
       
-      const { error } = await supabase.auth.updateUser({ 
-        password: data.password 
-      });
-      
-      if (error) throw error;
-      
-      setSuccess('Your password has been successfully reset. You can now log in with your new password.');
+      setSuccess('Your password has been successfully reset! You can now log in with your new password.');
       
       // Redirect to login after 3 seconds
       setTimeout(() => {
-        navigate('/login');
+        navigate('/login', {
+          state: { message: 'Password updated successfully! Please log in with your new password.' }
+        });
       }, 3000);
       
     } catch (err) {
       console.error('Password update error:', err);
-      setError(err.message || 'Failed to update password');
+      
+      if (err.message?.includes('same password')) {
+        setError('Please choose a different password than your current one.');
+      } else if (err.message?.includes('weak password')) {
+        setError('Password is too weak. Please choose a stronger password.');
+      } else {
+        setError(err.message || 'Failed to update password. The reset link may have expired.');
+      }
     } finally {
       setIsLoading(false);
     }

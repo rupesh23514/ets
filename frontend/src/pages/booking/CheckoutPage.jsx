@@ -200,15 +200,15 @@ function CheckoutPage() {
               <div className="border-t pt-4">
                 <div className="flex justify-between mb-2">
                   <span className="text-muted-foreground">Ticket Price</span>
-                  <span>${orderDetails.ticketPrice.toFixed(2)} x {orderDetails.quantity}</span>
+                  <span>₹{orderDetails.ticketPrice.toFixed(0)} x {orderDetails.quantity}</span>
                 </div>
                 <div className="flex justify-between mb-2">
                   <span className="text-muted-foreground">Service Fee</span>
-                  <span>${(orderDetails.totalAmount * 0.05).toFixed(2)}</span>
+                  <span>₹{(orderDetails.totalAmount * 0.05).toFixed(0)}</span>
                 </div>
                 <div className="border-t pt-2 mt-2 flex justify-between font-semibold">
                   <span>Total</span>
-                  <span>${(orderDetails.totalAmount * 1.05).toFixed(2)}</span>
+                  <span>₹{(orderDetails.totalAmount * 1.05).toFixed(0)}</span>
                 </div>
               </div>
             </div>
@@ -443,7 +443,7 @@ function CheckoutPage() {
                 className="w-full py-3 px-4 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors disabled:opacity-50"
                 disabled={loading}
               >
-                {loading ? 'Processing...' : `Pay ${(orderDetails.totalAmount * 1.05).toFixed(2)} USD`}
+                {loading ? 'Processing...' : `Pay ₹${(orderDetails.totalAmount * 1.05).toFixed(0)}`}
               </button>
               
               <p className="text-xs text-muted-foreground text-center mt-4">

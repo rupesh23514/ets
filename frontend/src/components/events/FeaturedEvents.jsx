@@ -18,7 +18,7 @@ const FeaturedEvents = () => {
           dateTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days from now
           venue: 'Central Park',
           location: { city: 'New York', state: 'NY' },
-          ticketPrice: 89.99,
+          ticketPrice: 7199.20,
           image: 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1740&q=80',
           category: 'Concert'
         },
@@ -29,7 +29,7 @@ const FeaturedEvents = () => {
           dateTime: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(), // 14 days from now
           venue: 'Convention Center',
           location: { city: 'San Francisco', state: 'CA' },
-          ticketPrice: 299.99,
+          ticketPrice: 23999.20,
           image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1740&q=80',
           category: 'Conference'
         },
@@ -40,7 +40,7 @@ const FeaturedEvents = () => {
           dateTime: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(), // 3 days from now
           venue: 'Sports Arena',
           location: { city: 'Chicago', state: 'IL' },
-          ticketPrice: 120.00,
+          ticketPrice: 9600.00,
           image: 'https://images.unsplash.com/photo-1504450758481-7338eba7524a?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1740&q=80',
           category: 'Sports'
         },
@@ -51,7 +51,7 @@ const FeaturedEvents = () => {
           dateTime: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString(), // 10 days from now
           venue: 'Modern Art Gallery',
           location: { city: 'Miami', state: 'FL' },
-          ticketPrice: 35.00,
+          ticketPrice: 2800.00,
           image: 'https://images.unsplash.com/photo-1531058020387-3be344556be6?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1740&q=80',
           category: 'Art & Culture'
         }

@@ -1,50 +1,68 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { supabase } from '../supabaseClient';
 
 function VerificationPage() {
-  const { loading } = useAuth();
+  const { loading, resendVerification } = useAuth();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
   const [verificationStatus, setVerificationStatus] = useState(null);
+  const [isResending, setIsResending] = useState(false);
+  const [resendSuccess, setResendSuccess] = useState(false);
   
   useEffect(() => {
-    // Get email from location state if available
-    if (location.state?.email) {
+    // Check if user came from verification link
+    const verified = searchParams.get('verified');
+    const emailParam = searchParams.get('email');
+    
+    if (verified === 'true') {
+      setVerificationStatus('verified');
+      setMessage('Your email has been successfully verified! You can now log in.');
+      
+      // Auto redirect to login after 3 seconds
+      setTimeout(() => {
+        navigate('/login', {
+          state: { message: 'Email verified! Please log in with your credentials.' }
+        });
+      }, 3000);
+    }
+    
+    // Get email from URL params or location state
+    if (emailParam) {
+      setEmail(decodeURIComponent(emailParam));
+    } else if (location.state?.email) {
       setEmail(location.state.email);
     }
-  }, [location]);
+    
+    // Get message from location state
+    if (location.state?.message) {
+      setMessage(location.state.message);
+    }
+  }, [location, searchParams, navigate]);
 
-  const checkVerificationStatus = async () => {
-    if (!email) return;
+  const handleResendVerification = async () => {
+    if (!email) {
+      setMessage('Email address is required to resend verification.');
+      return;
+    }
     
     try {
-      setVerificationStatus('checking');
+      setIsResending(true);
+      setResendSuccess(false);
       
-      // Check if user exists and is verified
-      const { data, error } = await supabase.auth.signInWithOtp({
-        email,
-        options: {
-          shouldCreateUser: false,
-        }
-      });
+      const result = await resendVerification(email);
       
-      if (error) {
-        console.error('Verification check error:', error);
-        setVerificationStatus('error');
-        return;
-      }
+      setResendSuccess(true);
+      setMessage(result.message || 'Verification email sent successfully! Please check your inbox.');
       
-      if (data?.user?.email_confirmed_at) {
-        setVerificationStatus('verified');
-      } else {
-        setVerificationStatus('not_verified');
-      }
-      
-    } catch (err) {
-      console.error('Verification check failed:', err);
-      setVerificationStatus('error');
+    } catch (error) {
+      console.error('Resend verification error:', error);
+      setMessage(error.message || 'Failed to resend verification email. Please try again.');
+    } finally {
+      setIsResending(false);
     }
   };
   
@@ -67,56 +85,87 @@ function VerificationPage() {
             />
           </svg>
           
-          <h1 className="mt-4 text-2xl font-bold">Verify your email</h1>
+          <h1 className="mt-4 text-2xl font-bold text-white">
+            {verificationStatus === 'verified' ? 'Email Verified!' : 'Verify your email'}
+          </h1>
           
           {email && (
             <p className="mt-2 text-primary font-medium">
               {email}
             </p>
           )}
-          
-          <p className="mt-2 text-muted-foreground">
-            We've sent a verification link to your email address.
-          </p>
         </div>
 
-        <div className="bg-primary/10 text-primary p-4 rounded-md text-sm">
-          <p className="font-medium">Please check your inbox and click the verification link to complete your registration.</p>
-          
-          {verificationStatus === 'checking' && (
-            <p className="mt-2 text-blue-600">Checking verification status...</p>
+        <div className={`p-4 rounded-md text-sm ${
+          verificationStatus === 'verified' 
+            ? 'bg-green-100 text-green-800 border border-green-200' 
+            : 'bg-primary/10 text-primary'
+        }`}>
+          {message ? (
+            <p className="font-medium">{message}</p>
+          ) : (
+            <p className="font-medium">
+              We've sent a verification link to your email address. Please check your inbox and click the verification link to complete your registration.
+            </p>
           )}
           
           {verificationStatus === 'verified' && (
-            <p className="mt-2 text-green-600 font-medium">Your email has been verified! You can now log in.</p>
-          )}
-          
-          {verificationStatus === 'not_verified' && (
-            <p className="mt-2 text-orange-600">Your email is not yet verified. Please check your inbox and click the verification link.</p>
-          )}
-          
-          {verificationStatus === 'error' && (
-            <p className="mt-2 text-red-600">Unable to check verification status. Please try again later.</p>
+            <div className="mt-3">
+              <p className="text-sm text-green-600">
+                Redirecting you to login page in a few seconds...
+              </p>
+            </div>
           )}
         </div>
 
+        {/* Resend verification section */}
+        {verificationStatus !== 'verified' && (
+          <div className="space-y-4">
+            <div className="text-center">
+              <p className="text-gray-400 text-sm mb-3">
+                Didn't receive the email? Check your spam folder or resend the verification email.
+              </p>
+              
+              <button
+                onClick={handleResendVerification}
+                disabled={isResending || !email}
+                className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/80 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isResending ? 'Sending...' : 'Resend Verification Email'}
+              </button>
+              
+              {resendSuccess && (
+                <p className="mt-2 text-green-600 text-sm">
+                  ✓ Verification email sent successfully!
+                </p>
+              )}
+            </div>
+
+            {!email && (
+              <div className="mt-4">
+                <label className="block text-sm font-medium mb-2 text-gray-300">
+                  Enter your email to resend verification:
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full px-3 py-2 border rounded-md bg-gray-800 border-gray-600 text-white"
+                  placeholder="Enter your email"
+                />
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Bottom section with links */}
         <div className="space-y-4 text-center">
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-gray-400">
             The verification link will expire in 24 hours. If you don't see the email, check your spam folder.
           </p>
           
-          <div className="pt-4 border-t border-gray-200">
-            <button
-              onClick={checkVerificationStatus}
-              disabled={!email || verificationStatus === 'checking'}
-              className="w-full px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90 transition-colors disabled:opacity-50"
-            >
-              {verificationStatus === 'checking' ? 'Checking...' : 'Check Verification Status'}
-            </button>
-          </div>
-          
-          <div className="pt-4 border-t border-gray-200">
-            <p className="text-sm">
+          <div className="pt-4 border-t border-gray-600">
+            <p className="text-sm text-gray-300">
               Already verified your email?{' '}
               <Link to="/login" className="text-primary hover:underline">
                 Sign in
@@ -125,10 +174,10 @@ function VerificationPage() {
           </div>
 
           <div className="pt-2">
-            <p className="text-sm">
-              Didn't receive the email?{' '}
+            <p className="text-sm text-gray-400">
+              Need help?{' '}
               <Link to="/resend-verification" className="text-primary hover:underline">
-                Resend verification email
+                Contact support
               </Link>
             </p>
           </div>

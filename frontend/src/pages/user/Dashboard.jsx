@@ -381,7 +381,7 @@ function UserDashboard() {
                     </div>
                     
                     <div className="text-lg font-bold mt-2">
-                      ${ticket.totalAmount.toFixed(2)}
+                      ₹{ticket.totalAmount.toFixed(2)}
                     </div>
                   </div>
                 </div>
@@ -420,7 +420,7 @@ function UserDashboard() {
                   {event.location}
                 </p>
                 <div className="flex items-center justify-between">
-                  <span className="font-medium">${event.price.toFixed(2)}</span>
+                  <span className="font-medium">₹{event.price.toFixed(2)}</span>
                   <Button 
                     size="sm"
                     variant="outline"

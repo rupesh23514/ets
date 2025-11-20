@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 
-function BookMyShowSeatSelection({ onSeatSelect, selectedSeats = [] }) {
+function BookMyShowSeatSelection({ onSeatSelection, selectedSeats = [], ticketType }) {
   const [hoveredSeat, setHoveredSeat] = useState(null);
+  const [localSelectedSeats, setLocalSelectedSeats] = useState([]);
   
   // Define seat categories
   const categories = [
@@ -60,12 +61,39 @@ function BookMyShowSeatSelection({ onSeatSelect, selectedSeats = [] }) {
       return; // Seat is unavailable
     }
     
-    onSeatSelect(fullSeatId, categories.find(c => c.id === category).price);
+    let newSelectedSeats;
+    const isAlreadySelected = localSelectedSeats.some(seat => seat.id === fullSeatId);
+    
+    if (isAlreadySelected) {
+      // Remove seat if already selected
+      newSelectedSeats = localSelectedSeats.filter(seat => seat.id !== fullSeatId);
+    } else {
+      // Add seat to selection
+      const seatPrice = categories.find(c => c.id === category).price;
+      const newSeat = {
+        id: fullSeatId,
+        seatNumber: seatId,
+        category: category,
+        price: seatPrice
+      };
+      newSelectedSeats = [...localSelectedSeats, newSeat];
+    }
+    
+    setLocalSelectedSeats(newSelectedSeats);
+    
+    // Calculate total price
+    const totalPrice = newSelectedSeats.reduce((sum, seat) => sum + seat.price, 0);
+    
+    // Call the parent callback
+    if (onSeatSelection) {
+      onSeatSelection(newSelectedSeats, totalPrice);
+    }
   };
 
   // Check if a seat is selected
   const isSeatSelected = (category, seatId) => {
-    return selectedSeats.some(seat => seat === `${category}:${seatId}`);
+    const fullSeatId = `${category}:${seatId}`;
+    return localSelectedSeats.some(seat => seat.id === fullSeatId);
   };
 
   // Get seat status class
@@ -135,10 +163,8 @@ function BookMyShowSeatSelection({ onSeatSelect, selectedSeats = [] }) {
 
   // Calculate total price
   const calculateTotal = () => {
-    return selectedSeats.reduce((total, seatId) => {
-      const [category] = seatId.split(':');
-      const price = categories.find(c => c.id === category)?.price || 0;
-      return total + price;
+    return localSelectedSeats.reduce((total, seat) => {
+      return total + seat.price;
     }, 0);
   };
 
@@ -172,21 +198,16 @@ function BookMyShowSeatSelection({ onSeatSelect, selectedSeats = [] }) {
       </div>
       
       {/* Summary */}
-      {selectedSeats.length > 0 && (
-        <div className="mt-8 w-full max-w-3xl bg-gray-50 p-4 rounded-md">
+      {localSelectedSeats.length > 0 && (
+        <div className="mt-8 w-full max-w-3xl bg-gray-800 p-4 rounded-md">
           <div className="flex justify-between items-center">
-            <div>
+            <div className="text-gray-300">
               <span className="font-medium">Selected Seats:</span> 
-              <span className="ml-2">{selectedSeats.map(seat => seat.split(':')[1]).join(', ')}</span>
+              <span className="ml-2">{localSelectedSeats.map(seat => seat.seatNumber).join(', ')}</span>
             </div>
-            <div className="font-semibold text-lg">
+            <div className="font-semibold text-lg text-red-500">
               Total: ₹{calculateTotal()}
             </div>
-          </div>
-          <div className="mt-4 flex justify-end">
-            <button className="bg-red-600 text-white px-6 py-2 rounded-md hover:bg-red-700 transition-colors">
-              Pay ₹{calculateTotal()}
-            </button>
           </div>
         </div>
       )}

@@ -179,7 +179,7 @@ const SimpleSeatBooking = () => {
                 <span className="font-semibold">Seats:</span> {booking.seats.join(', ')}
               </div>
               <div className="mb-2">
-                <span className="font-semibold">Total Amount:</span> ${booking.totalAmount.toFixed(2)}
+                <span className="font-semibold">Total Amount:</span> ₹{booking.totalAmount.toFixed(2)}
               </div>
               <div>
                 <span className="font-semibold">Booking ID:</span> {booking._id}
@@ -207,7 +207,7 @@ const SimpleSeatBooking = () => {
                   <span className="font-semibold">Venue:</span> {event?.venue}
                 </div>
                 <div>
-                  <span className="font-semibold">Ticket Price:</span> ${seatingPlan.ticketPrice.toFixed(2)} per seat
+                  <span className="font-semibold">Ticket Price:</span> ₹{seatingPlan.ticketPrice.toFixed(2)} per seat
                 </div>
               </div>
             </div>
@@ -285,7 +285,7 @@ const SimpleSeatBooking = () => {
                   </div>
                 </div>
                 <div className="text-xl font-bold">
-                  Total: ${(selectedSeats.length * seatingPlan.ticketPrice).toFixed(2)}
+                  Total: ₹{(selectedSeats.length * seatingPlan.ticketPrice).toFixed(2)}
                 </div>
               </div>
               

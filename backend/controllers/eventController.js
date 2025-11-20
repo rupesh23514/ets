@@ -9,6 +9,8 @@ import { uploadToCloudinary, deleteFromCloudinary } from '../utils/cloudinary.js
  * @access  Private/Organizer
  */
 export const createEvent = asyncHandler(async (req, res) => {
+  console.log('Creating event with data:', req.body);
+  
   const {
     title,
     description,
@@ -24,10 +26,22 @@ export const createEvent = asyncHandler(async (req, res) => {
   } = req.body;
 
   // Validate required fields
-  if (!title || !description || !location || !eventDate || !venueType || !category) {
+  if (!title || !description || !location || !eventDate) {
     res.status(400);
-    throw new Error('Please fill all required fields');
+    throw new Error('Please fill all required fields: title, description, location, and event date');
   }
+
+  // Set defaults for optional fields
+  const defaultCategory = category || 'Other';
+  const defaultVenueType = venueType || 'indoor';
+  const defaultTicketTiers = ticketTiers || [{
+    name: 'General Admission',
+    price: 0,
+    capacity: 100,
+    description: 'Standard entry ticket'
+  }];
+
+  console.log('Event validation passed, creating event...');
 
   // Create event with organizer set to current user
   const event = await Event.create({
@@ -35,10 +49,10 @@ export const createEvent = asyncHandler(async (req, res) => {
     description,
     location,
     eventDate,
-    venueType,
-    category,
+    venueType: defaultVenueType,
+    category: defaultCategory,
     seatingLayout,
-    ticketTiers,
+    ticketTiers: defaultTicketTiers,
     posterImage,
     refundPolicy,
     tags,
@@ -46,7 +60,15 @@ export const createEvent = asyncHandler(async (req, res) => {
     status: 'draft',
   });
 
+  console.log('Event created successfully:', event._id);
+
   if (event) {
+    // Emit socket event for real-time update
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('event_created', event);
+    }
+    
     res.status(201).json(event);
   } else {
     res.status(400);
@@ -137,6 +159,11 @@ export const getEventById = asyncHandler(async (req, res) => {
  * @route   PUT /api/events/:id
  * @access  Private/Organizer
  */
+/**
+ * @desc    Update an event
+ * @route   PUT /api/events/:id
+ * @access  Private/Organizer
+ */
 export const updateEvent = asyncHandler(async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
     res.status(400);
@@ -169,6 +196,14 @@ export const updateEvent = asyncHandler(async (req, res) => {
 
   // Save updated event
   const updatedEvent = await event.save();
+  
+  // If socket.io is set up, emit event update to all clients
+  if (req.app.get('io')) {
+    const io = req.app.get('io');
+    // Import locally to avoid circular dependency
+    const { emitEventUpdate } = await import('../utils/socketServer.js');
+    emitEventUpdate(io, req.params.id, updatedEvent);
+  }
 
   res.json(updatedEvent);
 });
@@ -206,7 +241,14 @@ export const deleteEvent = asyncHandler(async (req, res) => {
     await deleteFromCloudinary(event.posterImage.publicId);
   }
 
+  const eventId = event._id;
   await event.remove();
+
+  // Emit socket event for real-time update
+  const io = req.app.get('io');
+  if (io) {
+    io.emit('event_deleted', eventId);
+  }
 
   res.json({ message: 'Event removed' });
 });
@@ -277,8 +319,9 @@ export const uploadPosterImage = asyncHandler(async (req, res) => {
       publicId: result.public_id,
     });
   } catch (error) {
+    console.error('Image upload error:', error);
     res.status(500);
-    throw new Error('Image upload failed');
+    throw new Error('Image upload failed: ' + error.message);
   }
 });
 

@@ -109,7 +109,7 @@ function SimpleBookingPage() {
             <div className="border-t pt-4 mb-4">
               <div className="flex items-center justify-between mb-1">
                 <span className="text-muted-foreground">Price per ticket</span>
-                <span className="font-medium">${event.ticketPrice.toFixed(2)}</span>
+                <span className="font-medium">₹{event.ticketPrice.toFixed(0)}</span>
               </div>
               
               <div className="flex items-center justify-between">

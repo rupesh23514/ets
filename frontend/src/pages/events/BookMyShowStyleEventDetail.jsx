@@ -7,6 +7,7 @@ import SeatSelection from '../../components/booking/SeatSelection';
 import TicketQuantity from '../../components/booking/TicketQuantity';
 import { toast } from 'react-hot-toast';
 import eventData from '../../data/eventData';
+import { joinEventRoom, leaveEventRoom, listenForEventUpdates, stopListeningForEventUpdates } from '../../utils/socketClient';
 
 function BookMyShowStyleEventDetail() {
   // Get either eventId or id from params (supporting both route patterns)
@@ -71,6 +72,45 @@ function BookMyShowStyleEventDetail() {
     };
 
     fetchEvent();
+    
+    // Join the event room for real-time updates
+    let mounted = true;
+    
+    if (eventId) {
+      // Set up socket connection
+      try {
+        joinEventRoom(eventId);
+        
+        // Set up listener for event updates
+        listenForEventUpdates(eventId, (updatedEvent) => {
+          if (!mounted) return;
+          
+          console.log('Received real-time event update:', updatedEvent);
+          if (updatedEvent && updatedEvent._id) {
+            setEvent(updatedEvent);
+            toast.success('Event details have been updated!', {
+              duration: 3000,
+              position: 'bottom-center',
+            });
+          }
+        });
+      } catch (error) {
+        console.error('Error setting up socket event listeners:', error);
+      }
+    }
+    
+    // Clean up function
+    return () => {
+      mounted = false;
+      if (eventId) {
+        try {
+          leaveEventRoom(eventId);
+          stopListeningForEventUpdates();
+        } catch (error) {
+          console.error('Error cleaning up socket connections:', error);
+        }
+      }
+    };
   }, [eventId]);
 
   const handleSeatSelect = (seat) => {
@@ -248,7 +288,7 @@ function BookMyShowStyleEventDetail() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="font-bold">${event.ticketPrice.toFixed(2)}</div>
+                  <div className="font-bold">₹{event.ticketPrice.toFixed(2)}</div>
                   <div className="text-sm text-gray-600">per ticket</div>
                 </div>
               </div>
@@ -509,7 +549,7 @@ function BookMyShowStyleEventDetail() {
                           <svg className="h-5 w-5 mt-0.5 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                           </svg>
-                          <span>Parking available at venue ($15-25)</span>
+                          <span>Parking available at venue (₹1200-2000)</span>
                         </div>
                         <div className="flex items-start gap-2">
                           <svg className="h-5 w-5 mt-0.5 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -609,7 +649,7 @@ function BookMyShowStyleEventDetail() {
                     <div className="mb-4">
                       <div className="flex justify-between items-center mb-2">
                         <span className="text-gray-600">Standard Ticket</span>
-                        <span className="font-bold">${event.ticketPrice.toFixed(2)}</span>
+                        <span className="font-bold">₹{event.ticketPrice.toFixed(2)}</span>
                       </div>
                       <TicketQuantity
                         quantity={ticketQuantity}
@@ -638,7 +678,7 @@ function BookMyShowStyleEventDetail() {
                   <div className="flex items-center justify-between font-bold text-lg border-t pt-4">
                     <span>Total</span>
                     <span>
-                      ${(event.ticketPrice * (event.seatingType === 'reserved' ? selectedSeats.length : ticketQuantity)).toFixed(2)}
+                      ₹{(event.ticketPrice * (event.seatingType === 'reserved' ? selectedSeats.length : ticketQuantity)).toFixed(2)}
                     </span>
                   </div>
                 </div>
@@ -781,7 +821,7 @@ function BookMyShowStyleEventDetail() {
                   {selectedSeats.length} of {ticketQuantity} seats selected
                 </p>
                 <p className="text-sm text-gray-600">
-                  Total: ${(event.ticketPrice * selectedSeats.length).toFixed(2)}
+                  Total: ₹{(event.ticketPrice * selectedSeats.length).toFixed(2)}
                 </p>
               </div>
               <div className="space-x-4">

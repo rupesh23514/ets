@@ -225,7 +225,7 @@ const EventManagementPage = () => {
                   <div className="flex items-center text-xs text-muted-foreground">
                     <span>Tickets sold: {event.ticketsSold || 0}</span>
                     <span className="mx-2">|</span>
-                    <span>Revenue: ${event.revenue?.toFixed(2) || '0.00'}</span>
+                    <span>Revenue: ₹{event.revenue?.toFixed(0) || '0'}</span>
                   </div>
                 </div>
               </div>

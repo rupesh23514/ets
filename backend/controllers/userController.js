@@ -10,10 +10,20 @@ import jwt from 'jsonwebtoken';
 export const authUser = asyncHandler(async (req, res) => {
   const { email, name, supabaseUid, authProvider, profileImage = '' } = req.body;
 
-  if (!email || !supabaseUid) {
+  // Enhanced validation with better error messages
+  if (!email) {
+    console.error('[Auth Error] Missing email in request body');
     res.status(400);
-    throw new Error('Email and Supabase UID are required');
+    throw new Error('Email is required for authentication');
   }
+
+  if (!supabaseUid) {
+    console.error('[Auth Error] Missing supabaseUid for email:', email);
+    res.status(400);
+    throw new Error('Supabase UID is required. Ensure you are logged in with Supabase.');
+  }
+
+  console.log('[Auth] Processing authentication for:', email, 'with provider:', authProvider);
 
   // Check if user exists
   let user = await User.findOne({ email });
@@ -51,28 +61,43 @@ export const authUser = asyncHandler(async (req, res) => {
   }
 
   if (user) {
-    // Generate JWT
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
-      expiresIn: process.env.JWT_EXPIRES_IN,
-    });
+    // Generate JWT with error handling
+    try {
+      if (!process.env.JWT_SECRET) {
+        console.error('[Auth Error] JWT_SECRET is not set in environment variables');
+        throw new Error('Server configuration error: JWT_SECRET not configured');
+      }
 
-    // Set JWT as HTTP-Only cookie
-    res.cookie('jwt', token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-      sameSite: 'strict',
-    });
+      const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+        expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+      });
 
-    res.status(201).json({
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      profileImage: user.profileImage,
-      isEmailVerified: user.isEmailVerified,
-      token,
-    });
+      console.log('[Auth] JWT generated successfully for user:', user.email);
+
+      // Set JWT as HTTP-Only cookie
+      res.cookie('jwt', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+        sameSite: 'strict',
+      });
+
+      console.log('[Auth] Cookie set for user:', user.email);
+
+      res.status(201).json({
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        profileImage: user.profileImage,
+        isEmailVerified: user.isEmailVerified,
+        token,
+      });
+    } catch (tokenError) {
+      console.error('[Auth Error] Token generation failed:', tokenError.message);
+      res.status(500);
+      throw new Error('Error generating authentication token: ' + tokenError.message);
+    }
   } else {
     res.status(400);
     throw new Error('Invalid user data');

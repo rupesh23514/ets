@@ -13,22 +13,35 @@ function AdminProtectedRoute({ children }) {
     );
   }
 
+  // Check for user in localStorage as a fallback
+  const localUser = user || JSON.parse(localStorage.getItem('user') || 'null') || JSON.parse(sessionStorage.getItem('user') || 'null');
+  
+  // Log what we're working with for debugging
+  console.log('AdminProtectedRoute user check:', { contextUser: user, localUser });
+  
   // Check if user is authenticated
-  if (!user) {
+  if (!localUser) {
+    console.log('No user found in any storage location');
     return <Navigate to="/login" state={{ message: "Please login with admin credentials to access the admin dashboard" }} />;
   }
 
   // Check for admin role in various locations based on authentication method
   const isAdmin = 
-    (user.user_metadata?.role === 'admin') || 
-    (user.role === 'admin') ||
+    (localUser.user_metadata?.role === 'admin') || 
+    (localUser.role === 'admin') ||
     // For Supabase response format
-    (user.data?.user?.user_metadata?.role === 'admin') ||
+    (localUser.data?.user?.user_metadata?.role === 'admin') ||
     // For direct authentication
-    (user.email === 'admin@example.com');
+    (localUser.email === 'admin@example.com');
+    
+  // Add a direct check for our hardcoded admin
+  if (localUser.email === 'admin@example.com') {
+    console.log('Admin login detected via email');
+    return children;
+  }
     
   if (!isAdmin) {
-    console.log('User is not an admin:', user);
+    console.log('User is not an admin:', localUser);
     return <Navigate to="/unauthorized" />;
   }
 

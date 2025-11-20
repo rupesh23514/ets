@@ -1,7 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { Navigate } from 'react-router-dom';
+import * as XLSX from 'xlsx';
 
 function AdminDashboard() {
+  const { user, isAdmin } = useAuth();
+  
+  if (!user || !isAdmin) {
+    return <Navigate to="/unauthorized" replace />;
+  }
+
   // Mock data for dashboard statistics
   const [stats, setStats] = useState({
     users: 0,
@@ -15,6 +24,43 @@ function AdminDashboard() {
   // Mock data for recent activity
   const [recentActivity, setRecentActivity] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  const exportAllData = () => {
+    // Create workbook with multiple sheets
+    const wb = XLSX.utils.book_new();
+    
+    // Summary sheet
+    const summaryData = [
+      ['Metric', 'Value'],
+      ['Total Users', stats.users],
+      ['Total Events', stats.events],
+      ['Total Payments', stats.payments],
+      ['Total Revenue ($)', stats.revenue],
+      ['Total Registrations', stats.registrations]
+    ];
+    
+    const summaryWS = XLSX.utils.aoa_to_sheet(summaryData);
+    XLSX.utils.book_append_sheet(wb, summaryWS, 'Summary');
+    
+    // Recent activity sheet
+    const activityData = [
+      ['Type', 'Description', 'Date'],
+      ...recentActivity.map(activity => [
+        activity.type,
+        activity.type === 'new_user' ? `New user: ${activity.user}` :
+        activity.type === 'new_event' ? `New event: ${activity.event} by ${activity.organizer}` :
+        activity.type === 'payment' ? `Payment: $${activity.amount} by ${activity.user} for ${activity.event}` :
+        'Unknown activity',
+        activity.date
+      ])
+    ];
+    
+    const activityWS = XLSX.utils.aoa_to_sheet(activityData);
+    XLSX.utils.book_append_sheet(wb, activityWS, 'Recent Activity');
+    
+    // Save file
+    XLSX.writeFile(wb, `admin_report_${new Date().toISOString().split('T')[0]}.xlsx`);
+  };
 
   useEffect(() => {
     // Simulate API call to fetch dashboard data
@@ -68,13 +114,27 @@ function AdminDashboard() {
     <div className="space-y-8">
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold text-white">Admin Dashboard</h1>
-        <div className="text-sm text-gray-400">
-          {new Date().toLocaleDateString('en-US', { 
-            weekday: 'long', 
-            year: 'numeric', 
-            month: 'long', 
-            day: 'numeric' 
-          })}
+        <div className="flex items-center space-x-4">
+          <button
+            onClick={exportAllData}
+            className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center text-sm"
+          >
+            📊 Export Report
+          </button>
+          <Link 
+            to="/" 
+            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors text-sm"
+          >
+            View Website
+          </Link>
+          <div className="text-sm text-gray-400">
+            {new Date().toLocaleDateString('en-US', { 
+              weekday: 'long', 
+              year: 'numeric', 
+              month: 'long', 
+              day: 'numeric' 
+            })}
+          </div>
         </div>
       </div>
 

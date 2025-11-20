@@ -33,39 +33,52 @@ if (!process.env.MONGO_URI || !process.env.MONGO_URI.includes('eventtickets_user
   console.warn('Warning: Using fallback MongoDB connection string. Check your .env file.');
 }
 
-// Connect to MongoDB
-connectDB();
-
-const app = express();
-const httpServer = createServer(app);
-
-// Socket.io setup
-const io = new Server(httpServer, {
-  cors: {
-    origin: process.env.SOCKET_CORS_ORIGIN || 'http://localhost:5173',
-    methods: ['GET', 'POST'],
-    credentials: true
+// Async function to start the server
+async function startServer() {
+  // Connect to MongoDB with error handling
+  try {
+    await connectDB();
+    console.log('✅ Database connection established');
+  } catch (error) {
+    console.error('❌ Database connection failed:', error.message);
+    console.log('📋 Server will run with limited functionality');
   }
-});
 
-// Initialize socket server
-initSocketServer(io);
+  const app = express();
+  const httpServer = createServer(app);
 
-// Middlewares
-app.use(express.json());
-app.use('/api/webhook/stripe', stripeWebhookRoute); // Raw body for Stripe webhooks
-app.use(cookieParser());
-app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
-  credentials: true
-}));
+  // Socket.io setup
+  const io = new Server(httpServer, {
+    cors: {
+      origin: process.env.SOCKET_CORS_ORIGIN || 'http://localhost:3001',
+      methods: ['GET', 'POST'],
+      credentials: true
+    }
+  });
 
-// Routes
-app.get('/', (req, res) => res.send('Event Ticketing API running'));
-app.get('/test', (req, res) => res.json({ message: 'API is working!' }));
+  // Initialize socket server
+  initSocketServer(io);
 
-// Direct sample event creation route
-app.post('/api/create-sample', async (req, res) => {
+  // Make io accessible to the request handlers
+  app.set('io', io);
+
+  // Middlewares - Order matters for security and functionality
+  app.use(express.json());
+  app.use(cookieParser()); // Must be before routes to parse cookies
+  app.use(cors({
+    origin: process.env.CLIENT_URL || 'http://localhost:3001',
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+  }));
+  app.use('/api/webhook/stripe', stripeWebhookRoute); // Raw body for Stripe webhooks
+
+  // Routes
+  app.get('/', (req, res) => res.send('Event Ticketing API running'));
+  app.get('/test', (req, res) => res.json({ message: 'API is working!' }));
+
+  // Direct sample event creation route
+  app.post('/api/create-sample', async (req, res) => {
   try {
     const sampleEvent = {
       title: "Tech Conference 2025",
@@ -104,21 +117,53 @@ app.post('/api/create-sample', async (req, res) => {
     console.error("Error creating sample event:", error);
     res.status(500).json({ error: error.message });
   }
+  });
+
+  // Health check endpoint
+  app.get('/api/health', (req, res) => {
+  res.json({ 
+    status: 'OK', 
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+    mongodb: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+    environment: process.env.NODE_ENV || 'development'
+  });
+  });
+
+  app.use('/api/users', userRoutes);
+  app.use('/api/events', eventRoutes);
+  app.use('/api/bookings', bookingRoutes);
+  app.use('/api/simple-bookings', simpleBookingRoutes);
+  app.use('/api/payments', paymentRoutes);
+  app.use('/api/admin', adminRoutes);
+  app.use('/api/organizer', organizerRoutes);
+  app.use('/api/sample', sampleDataRoutes);
+
+  // Error handling middlewares
+  app.use(notFound);
+  app.use(errorHandler);
+
+  // Start server
+  const PORT = process.env.PORT || 5001;
+  httpServer.listen(PORT, () => {
+    console.log(`✅ Server running on port ${PORT} in ${process.env.NODE_ENV || 'development'} mode`);
+    console.log(`🌐 Frontend URL: ${process.env.CLIENT_URL || 'http://localhost:3001'}`);
+    console.log(`📡 Backend URL: http://localhost:${PORT}`);
+  });
+
+  // Handle server errors
+  httpServer.on('error', (error) => {
+    if (error.code === 'EADDRINUSE') {
+      console.error(`❌ Port ${PORT} is already in use`);
+      process.exit(1);
+    } else {
+      console.error('❌ Server error:', error);
+    }
+  });
+}
+
+// Start the server
+startServer().catch(error => {
+  console.error('❌ Failed to start server:', error);
+  process.exit(1);
 });
-
-app.use('/api/users', userRoutes);
-app.use('/api/events', eventRoutes);
-app.use('/api/bookings', bookingRoutes);
-app.use('/api/simple-bookings', simpleBookingRoutes);
-app.use('/api/payments', paymentRoutes);
-app.use('/api/admin', adminRoutes);
-app.use('/api/organizer', organizerRoutes);
-app.use('/api/sample', sampleDataRoutes);
-
-// Error handling middlewares
-app.use(notFound);
-app.use(errorHandler);
-
-// Start server
-const PORT = process.env.PORT || 5000;
-httpServer.listen(PORT, () => console.log(`Server running on port ${PORT} in ${process.env.NODE_ENV} mode`));

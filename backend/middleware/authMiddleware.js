@@ -16,41 +16,70 @@ export const protect = asyncHandler(async (req, res, next) => {
     try {
       // Get token from header
       token = req.headers.authorization.split(' ')[1];
+      console.log('[Auth] Verifying Bearer token from header');
+      
+      if (!process.env.JWT_SECRET) {
+        console.error('[Auth Error] JWT_SECRET not configured in environment');
+        res.status(401);
+        throw new Error('Server configuration error: JWT_SECRET not set');
+      }
       
       // Verify token
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      console.log('[Auth] Bearer token verified for user ID:', decoded.id);
       
       // Add user to request (without password)
       req.user = await User.findById(decoded.id).select('-password');
       
+      if (!req.user) {
+        console.error('[Auth Error] User not found for token ID:', decoded.id);
+        res.status(401);
+        throw new Error('User not found');
+      }
+      
+      console.log('[Auth] User attached to request:', req.user.email);
       next();
     } catch (error) {
-      console.error(error);
+      console.error('[Auth Error] Bearer token verification failed:', error.message);
       res.status(401);
-      throw new Error('Not authorized, token failed');
+      throw new Error('Not authorized, token failed: ' + error.message);
     }
-  } else if (req.cookies.jwt) {
+  } else if (req.cookies && req.cookies.jwt) {
     try {
       // Get token from cookies
       token = req.cookies.jwt;
+      console.log('[Auth] Verifying JWT token from cookies');
+      
+      if (!process.env.JWT_SECRET) {
+        console.error('[Auth Error] JWT_SECRET not configured in environment');
+        res.status(401);
+        throw new Error('Server configuration error: JWT_SECRET not set');
+      }
       
       // Verify token
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      console.log('[Auth] Cookie token verified for user ID:', decoded.id);
       
       // Add user to request (without password)
       req.user = await User.findById(decoded.id).select('-password');
       
+      if (!req.user) {
+        console.error('[Auth Error] User not found for token ID:', decoded.id);
+        res.status(401);
+        throw new Error('User not found');
+      }
+      
+      console.log('[Auth] User attached to request:', req.user.email);
       next();
     } catch (error) {
-      console.error(error);
+      console.error('[Auth Error] Cookie token verification failed:', error.message);
       res.status(401);
-      throw new Error('Not authorized, token failed');
+      throw new Error('Not authorized, token failed: ' + error.message);
     }
-  }
-
-  if (!token) {
+  } else {
+    console.warn('[Auth] No token found in headers or cookies');
     res.status(401);
-    throw new Error('Not authorized, no token');
+    throw new Error('Not authorized to access this route - no token provided');
   }
 });
 

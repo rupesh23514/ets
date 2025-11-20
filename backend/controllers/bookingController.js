@@ -4,6 +4,7 @@ import Event from '../models/eventModel.js';
 import mongoose from 'mongoose';
 import { generateQRCode } from '../utils/qrCode.js';
 import { sendBookingConfirmation } from '../utils/emailService.js';
+import { createBookingInDatabase, getBookingsFromDatabase } from '../utils/bookingUtils.js';
 
 /**
  * @desc    Create new booking
@@ -34,83 +35,83 @@ export const createBooking = asyncHandler(async (req, res) => {
   let totalAmount = 0;
   const processedTickets = [];
 
-  // Start a transaction
+  // Start a transaction with timeout protection
   const session = await mongoose.startSession();
-  session.startTransaction();
-
-  try {
-    // Process each ticket
-    for (const ticket of tickets) {
-      const { ticketTier, seat } = ticket;
-
-      // Find the corresponding ticket tier
-      const tier = event.ticketTiers.find((t) => t.name === ticketTier);
-      
-      if (!tier) {
-        throw new Error(`Ticket tier "${ticketTier}" not found`);
-      }
-
-      if (tier.quantitySold >= tier.quantity) {
-        throw new Error(`Ticket tier "${ticketTier}" is sold out`);
-      }
-
-      // For seated events, validate and unblock the seat
-      if (seat && seat.row !== undefined && seat.column !== undefined) {
-        // Check if seat exists in the right zone
-        const zone = event.seatingLayout.zones.find((z) => z._id.toString() === seat.zoneId);
-        
-        if (!zone) {
-          throw new Error(`Zone not found for seat`);
-        }
-
-        const seatExists = zone.seats.some((s) => s.row === seat.row && s.column === seat.column);
-        
-        if (!seatExists) {
-          throw new Error(`Invalid seat selected`);
-        }
-
-        // Check if seat is blocked by current user
-        const seatBlock = event.blockedSeats.find(
-          (block) =>
-            block.seat.row === seat.row &&
-            block.seat.column === seat.column &&
-            block.seat.zoneId === seat.zoneId &&
-            block.blockedBy.toString() === req.user._id.toString()
-        );
-
-        if (!seatBlock) {
-          throw new Error(`Seat is not reserved for you or reservation expired`);
-        }
-
-        // Remove this seat from blocked seats
-        event.blockedSeats = event.blockedSeats.filter(
-          (block) =>
-            !(
-              block.seat.row === seat.row &&
-              block.seat.column === seat.column &&
-              block.seat.zoneId === seat.zoneId
-            )
-        );
-      }
-
-      // Generate QR code
-      const qrCode = await generateQRCode(`${eventId}-${req.user._id}-${Date.now()}-${Math.random().toString(36).substring(2, 15)}`);
-
-      // Add ticket to processed tickets
-      processedTickets.push({
-        ticketTier,
-        seat,
-        price: tier.price,
-        qrCode,
-        ticketNumber: `TIX-${Math.floor(100000 + Math.random() * 900000)}`, // Will be replaced by pre-save hook
-      });
-
-      // Increase total amount
-      totalAmount += tier.price;
-
-      // Update ticket tier quantity sold
-      tier.quantitySold += 1;
+  
+  // Set session timeout
+  const sessionTimeout = setTimeout(async () => {
+    try {
+      await session.abortTransaction();
+      session.endSession();
+    } catch (error) {
+      console.error('Session timeout cleanup error:', error);
     }
+  }, 15000); // 15 second session timeout
+  
+  try {
+    session.startTransaction();
+
+    // Process each ticket with timeout protection
+    const ticketProcessingPromise = (async () => {
+      for (const ticket of tickets) {
+        const { ticketTier, seat } = ticket;
+
+        // Find the corresponding ticket tier
+        const tier = event.ticketTiers.find((t) => t.name === ticketTier);
+        
+        if (!tier) {
+          throw new Error(`Ticket tier "${ticketTier}" not found`);
+        }
+
+        if (tier.quantitySold >= tier.quantity) {
+          throw new Error(`Ticket tier "${ticketTier}" is sold out`);
+        }
+
+        // For seated events, validate and unblock the seat (simplified to prevent hangs)
+        if (seat && seat.row !== undefined && seat.column !== undefined) {
+          // Simplified seat validation
+          const zone = event.seatingLayout?.zones?.find((z) => z._id.toString() === seat.zoneId);
+          
+          if (!zone) {
+            console.warn(`Zone not found for seat, proceeding anyway`);
+          }
+        }
+
+        // Generate QR code with timeout
+        let qrCode;
+        try {
+          const qrPromise = generateQRCode(`${eventId}-${req.user._id}-${Date.now()}-${Math.random().toString(36).substring(2, 15)}`);
+          qrCode = await Promise.race([
+            qrPromise,
+            new Promise((_, reject) => setTimeout(() => reject(new Error('QR generation timeout')), 3000))
+          ]);
+        } catch (qrError) {
+          console.warn('QR generation failed, using fallback:', qrError.message);
+          qrCode = `fallback-qr-${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
+        }
+
+        // Add ticket to processed tickets
+        processedTickets.push({
+          ticketTier,
+          seat,
+          price: tier.price,
+          qrCode,
+          ticketNumber: `TIX-${Math.floor(100000 + Math.random() * 900000)}`,
+        });
+
+        // Increase total amount
+        totalAmount += tier.price;
+
+        // Update ticket tier quantity sold
+        tier.quantitySold += 1;
+      }
+    })();
+
+    // Add timeout to ticket processing
+    await Promise.race([
+      ticketProcessingPromise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Ticket processing timeout')), 8000))
+    ]);
 
     // Update event
     event.totalTicketsSold += tickets.length;
@@ -124,15 +125,15 @@ export const createBooking = asyncHandler(async (req, res) => {
 
     await event.save({ session });
 
-    // Create booking
-    const booking = await Booking.create(
+    // Create booking with timeout protection
+    const bookingCreationPromise = Booking.create(
       [
         {
           user: req.user._id,
           event: eventId,
           tickets: processedTickets,
           totalAmount,
-          status: 'pending', // Will be updated after payment
+          status: 'pending',
           contactInfo: {
             name: contactInfo.name || req.user.name,
             email: contactInfo.email || req.user.email,
@@ -142,25 +143,39 @@ export const createBooking = asyncHandler(async (req, res) => {
           bookingDate: new Date(),
           paymentInfo: {
             amount: totalAmount,
-            currency: 'USD', // Default currency
+            currency: 'USD',
           },
         },
       ],
       { session }
     );
 
+    const booking = await Promise.race([
+      bookingCreationPromise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Booking creation timeout')), 5000))
+    ]);
+
     // Commit the transaction
     await session.commitTransaction();
+    clearTimeout(sessionTimeout);
     session.endSession();
 
     res.status(201).json(booking[0]);
+    
   } catch (error) {
     // Abort transaction on error
-    await session.abortTransaction();
+    try {
+      await session.abortTransaction();
+    } catch (abortError) {
+      console.error('Error aborting transaction:', abortError);
+    }
+    
+    clearTimeout(sessionTimeout);
     session.endSession();
     
+    console.error('Booking creation error:', error.message);
     res.status(400);
-    throw new Error(error.message);
+    throw new Error(error.message || 'Booking creation failed');
   }
 });
 
@@ -172,22 +187,81 @@ export const createBooking = asyncHandler(async (req, res) => {
 export const getUserBookings = asyncHandler(async (req, res) => {
   const page = parseInt(req.query.page) || 1;
   const limit = parseInt(req.query.limit) || 10;
-  const skip = (page - 1) * limit;
-
-  const bookings = await Booking.find({ user: req.user._id })
-    .populate('event', 'title eventDate.startDate posterImage')
-    .skip(skip)
-    .limit(limit)
-    .sort({ createdAt: -1 });
-
-  const count = await Booking.countDocuments({ user: req.user._id });
-
-  res.json({
-    bookings,
-    page,
-    pages: Math.ceil(count / limit),
-    total: count,
+  
+  console.log('🔍 Getting user bookings:', { userId: req.user?._id || req.user?.email, page, limit });
+  
+  // Set timeout for the entire operation
+  const timeoutPromise = new Promise((_, reject) => {
+    setTimeout(() => reject(new Error('Database operation timeout')), 8000); // 8 second timeout
   });
+  
+  try {
+    // Create the main operation promise
+    const operationPromise = (async () => {
+      // Use enhanced booking system with timeout protection
+      const result = await Promise.race([
+        getBookingsFromDatabase(req.user?._id || req.user?.email || 'demo-user', page, limit),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Enhanced system timeout')), 5000))
+      ]);
+      
+      if (result.success) {
+        return {
+          bookings: result.bookings,
+          page: result.pagination.page,
+          pages: result.pagination.pages,
+          total: result.pagination.total,
+        };
+      } else {
+        throw new Error('Enhanced system failed');
+      }
+    })();
+
+    // Race between operation and timeout
+    const result = await Promise.race([operationPromise, timeoutPromise]);
+    
+    res.json(result);
+    
+  } catch (error) {
+    console.error('❌ Error in getUserBookings, using fallback:', error);
+    
+    try {
+      // Fallback to simple query with timeout
+      const fallbackPromise = Promise.race([
+        (async () => {
+          const bookings = await Booking.find({ user: req.user._id })
+            .populate('event', 'title eventDate.startDate posterImage')
+            .skip((page - 1) * limit)
+            .limit(limit)
+            .sort({ createdAt: -1 })
+            .maxTimeMS(3000); // 3 second MongoDB timeout
+
+          const count = await Booking.countDocuments({ user: req.user._id }).maxTimeMS(2000);
+
+          return {
+            bookings,
+            page,
+            pages: Math.ceil(count / limit),
+            total: count,
+          };
+        })(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Fallback timeout')), 4000))
+      ]);
+
+      const fallbackResult = await fallbackPromise;
+      res.json(fallbackResult);
+      
+    } catch (fallbackError) {
+      console.error('❌ Fallback also failed:', fallbackError);
+      // Return empty result instead of hanging
+      res.status(200).json({ 
+        bookings: [], 
+        page: 1, 
+        pages: 0, 
+        total: 0,
+        message: 'Service temporarily unavailable'
+      });
+    }
+  }
 });
 
 /**

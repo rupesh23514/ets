@@ -70,7 +70,7 @@ function BookMyShowEventCard({ event, onClick }) {
           <div>
             <span className="text-sm text-gray-500">Tickets from</span>
             <div className="font-bold text-red-600">
-              ${event.ticketPrice?.toFixed(2) || '99.99'}
+              ₹{event.ticketPrice?.toFixed(2) || '99.99'}
             </div>
           </div>
           <Link 

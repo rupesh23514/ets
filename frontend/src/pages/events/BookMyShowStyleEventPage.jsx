@@ -170,10 +170,10 @@ function BookMyShowStyleEventPage() {
   const priceRanges = [
     { label: 'Any Price', value: '' },
     { label: 'Free', value: 'free' },
-    { label: 'Under $25', value: '<25' },
-    { label: '$25 - $50', value: '25-50' },
-    { label: '$50 - $100', value: '50-100' },
-    { label: 'Over $100', value: '>100' }
+    { label: 'Under ₹2000', value: '<25' },
+    { label: '₹2000 - ₹4000', value: '25-50' },
+    { label: '₹4000 - ₹8000', value: '50-100' },
+    { label: 'Over ₹8000', value: '>100' }
   ];
   const dateOptions = [
     { label: 'Any Time', value: '' },

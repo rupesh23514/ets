@@ -97,3 +97,15 @@ export const emitEventStatusChange = (io, eventId, newStatus) => {
     status: newStatus,
   });
 };
+
+/**
+ * Emit event attribute updates to all clients
+ * @param {object} io - Socket.io server instance
+ * @param {string} eventId - ID of the event
+ * @param {object} updatedEvent - The updated event object
+ */
+export const emitEventUpdate = (io, eventId, updatedEvent) => {
+  io.to(`event:${eventId}`).emit('event_updated', {
+    event: updatedEvent
+  });
+};

@@ -74,7 +74,7 @@ function EventDetailPage() {
             dateTime: "2025-12-15T09:00:00.000Z",
             category: "Technology",
             image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87",
-            ticketPrice: 99.99,
+            ticketPrice: 7999.20,
             availableSeats: 150,
             ticketsAvailable: 150,
             seatingType: "general",
@@ -101,7 +101,7 @@ function EventDetailPage() {
             dateTime: "2025-11-20T10:00:00.000Z",
             category: "Entertainment",
             image: "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3",
-            ticketPrice: 149.99,
+            ticketPrice: 11999.20,
             availableSeats: 500,
             ticketsAvailable: 500,
             seatingType: "general",
@@ -128,7 +128,7 @@ function EventDetailPage() {
             dateTime: "2025-10-05T11:00:00.000Z",
             category: "Food",
             image: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0",
-            ticketPrice: 75.00,
+            ticketPrice: 6000.00,
             availableSeats: 300,
             ticketsAvailable: 300,
             seatingType: "general",
@@ -505,7 +505,7 @@ function EventDetailPage() {
             <div className="border-t border-b py-4 my-4">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-muted-foreground">Price</span>
-                <span className="font-semibold">${event.ticketPrice.toFixed(2)}</span>
+                <span className="font-semibold">₹{event.ticketPrice.toFixed(2)}</span>
               </div>
               
               <div className="flex items-center justify-between">
@@ -549,7 +549,7 @@ function EventDetailPage() {
             <div className="flex items-center justify-between text-lg mb-6">
               <span className="font-medium">Total</span>
               <span className="font-bold">
-                ${(event.ticketPrice * (event.seatingType === 'reserved' ? selectedSeats.length : ticketQuantity)).toFixed(2)}
+                ₹{(event.ticketPrice * (event.seatingType === 'reserved' ? selectedSeats.length : ticketQuantity)).toFixed(2)}
               </span>
             </div>
             
@@ -650,7 +650,7 @@ function EventDetailPage() {
                   {selectedSeats.length} of {ticketQuantity} seats selected
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Total: ${(event.ticketPrice * selectedSeats.length).toFixed(2)}
+                  Total: ₹{(event.ticketPrice * selectedSeats.length).toFixed(2)}
                 </p>
               </div>
               <div className="space-x-4">

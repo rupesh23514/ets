@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import eventData from '../data/eventData';
+import UserDebugInfo from '../components/debug/UserDebugInfo';
 
 function BookMyShowHomePage() {
   const { user } = useAuth();
@@ -114,7 +115,7 @@ function BookMyShowHomePage() {
                   <div className="mt-auto flex items-center justify-between">
                     <div>
                       <span className="text-xs text-gray-500">From</span>
-                      <div className="text-lg font-bold text-red-600">${event.ticketPrice?.toFixed(2) || '99.99'}</div>
+                      <div className="text-lg font-bold text-red-600">{event.ticketPrice?.toFixed(2) || '99.99'}</div>
                     </div>
                     <Link 
                       to={`/events/${event._id}`} 
@@ -256,7 +257,7 @@ function BookMyShowHomePage() {
                   <div className="mt-auto flex items-center justify-between">
                     <div>
                       <span className="text-xs text-gray-500">From</span>
-                      <div className="text-lg font-bold text-red-600">${event.ticketPrice?.toFixed(2) || '99.99'}</div>
+                      <div className="text-lg font-bold text-red-600">{event.ticketPrice?.toFixed(2) || '99.99'}</div>
                     </div>
                     <Link 
                       to={`/events/${event._id}`} 
@@ -335,6 +336,9 @@ function BookMyShowHomePage() {
             </form>
           </div>
         </section>
+        
+        {/* User Debug Information - Shows Previous Login Details */}
+        <UserDebugInfo />
       </div>
     </div>
   );

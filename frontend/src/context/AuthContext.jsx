@@ -10,24 +10,46 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Initialize auth state from Supabase session
+  // Initialize auth state from Supabase session or localStorage
   useEffect(() => {
     const initializeAuth = async () => {
       setLoading(true);
       
       try {
-        // Get current session
+        // Check localStorage first for stored user data
+        const storedUser = localStorage.getItem('user');
+        if (storedUser) {
+          try {
+            const userData = JSON.parse(storedUser);
+            setUser(userData);
+            console.log('Restored user from localStorage:', userData.email);
+          } catch (e) {
+            console.warn('Invalid stored user data, clearing:', e);
+            localStorage.removeItem('user');
+          }
+        }
+        
+        console.log('Checking for existing authentication state...');
+        
+        // Try to get Supabase session
+        console.log('Checking for Supabase session');
         const { data: { session }, error } = await supabase.auth.getSession();
         
         if (error) {
-          throw error;
+          console.warn('Supabase session error:', error.message);
+          // Don't throw error, just log it as we might still have local user data
         }
         
-        setSession(session);
-        
-        if (session) {
-          // Get user data from our backend
+        if (session && !user) {
+          setSession(session);
           await fetchUserProfile(session);
+        } else if (session && user) {
+          setSession(session);
+          console.log('Session exists and user already loaded:', user.email);
+        } else if (!session && !user) {
+          console.log('No session and no user - showing sign in options');
+        } else if (!session && user && (user.role === 'admin' || user.email === 'admin@example.com')) {
+          console.log('Admin user without Supabase session - maintaining local session');
         }
       } catch (error) {
         console.error('Auth initialization error:', error);
@@ -39,18 +61,57 @@ export const AuthProvider = ({ children }) => {
 
     initializeAuth();
 
+    // Periodic check to maintain admin session
+    const sessionCheckInterval = setInterval(() => {
+      const storedUser = localStorage.getItem('user');
+      if (storedUser && !user) {
+        try {
+          const userData = JSON.parse(storedUser);
+          if (userData.role === 'admin' || userData.email === 'admin@example.com') {
+            console.log('Restoring admin session from localStorage');
+            setUser(userData);
+          }
+        } catch (e) {
+          console.warn('Failed to restore session:', e);
+        }
+      }
+    }, 5000); // Check every 5 seconds
+
     // Listen for auth changes
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
       console.log('Supabase auth event:', event);
+      
+      // Skip Supabase events if we have an admin user
+      const currentStoredUser = localStorage.getItem('user');
+      if (currentStoredUser) {
+        try {
+          const storedUserData = JSON.parse(currentStoredUser);
+          if (storedUserData.role === 'admin' || storedUserData.email === 'admin@example.com') {
+            console.log('Skipping Supabase event for admin user');
+            return;
+          }
+        } catch (e) {
+          // Continue with normal flow if parsing fails
+        }
+      }
       
       setSession(session);
       
       if (session && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
         await fetchUserProfile(session);
+        
+        // Handle email verification redirect
+        if (event === 'SIGNED_IN' && window.location.hash.includes('type=email')) {
+          console.log('Email verification successful, user signed in');
+          // The user will be redirected by the verification page component
+        }
       } else if (event === 'SIGNED_OUT') {
-        setUser(null);
-        // Clear any auth-related local storage
-        localStorage.removeItem('user');
+        // Only clear user if it's not an admin user
+        const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+        if (currentUser.role !== 'admin' && currentUser.email !== 'admin@example.com') {
+          setUser(null);
+          localStorage.removeItem('user');
+        }
       }
     });
 
@@ -58,26 +119,60 @@ export const AuthProvider = ({ children }) => {
       if (authListener && authListener.subscription) {
         authListener.subscription.unsubscribe();
       }
+      if (sessionCheckInterval) {
+        clearInterval(sessionCheckInterval);
+      }
     };
-  }, []);
+  }, []); // Empty dependency array is correct for initialization
 
   // Fetch user profile from our backend
   const fetchUserProfile = async (session) => {
     try {
-      // Send Supabase token to our backend to authenticate/register
-      const response = await axios.post('/api/users/auth', {
-        email: session.user.email,
-        name: session.user.user_metadata.full_name || session.user.email.split('@')[0],
-        supabaseUid: session.user.id,
-        authProvider: session.user.app_metadata.provider || 'email',
-        profileImage: session.user.user_metadata.avatar_url || '',
-      });
-
-      const userData = response.data;
-      setUser(userData);
+      console.log('Fetching user profile with session:', session ? 'Valid session' : 'No session');
       
-      // Store user data in localStorage for persistence
-      localStorage.setItem('user', JSON.stringify(userData));
+      if (!session || !session.user) {
+        console.error('Missing user data in session');
+        return;
+      }
+      
+      try {
+        // Send Supabase token to our backend to authenticate/register
+        console.log('Making API request to /api/users/auth');
+        const response = await axios.post('/api/users/auth', {
+          email: session.user.email,
+          name: session.user.user_metadata?.full_name || session.user.email.split('@')[0],
+          supabaseUid: session.user.id,
+          authProvider: session.user.app_metadata?.provider || 'email',
+          profileImage: session.user.user_metadata?.avatar_url || '',
+        });
+
+        console.log('Received user data from backend:', response.status);
+        const userData = response.data;
+        setUser(userData);
+        
+        // Store user data in localStorage for persistence
+        localStorage.setItem('user', JSON.stringify(userData));
+      } catch (backendError) {
+        console.warn('Backend auth failed, creating local user profile:', backendError);
+        
+        // Fallback: Create a local user object when backend is unavailable
+        const fallbackUser = {
+          id: session.user.id,
+          email: session.user.email,
+          name: session.user.user_metadata?.full_name || session.user.email.split('@')[0],
+          role: 'user',
+          isEmailVerified: session.user.email_confirmed_at ? true : false,
+          supabaseUid: session.user.id,
+          authProvider: session.user.app_metadata?.provider || 'email',
+          profileImage: session.user.user_metadata?.avatar_url || '',
+          createdAt: session.user.created_at,
+          user_metadata: session.user.user_metadata
+        };
+        
+        console.log('Using fallback user profile:', fallbackUser);
+        setUser(fallbackUser);
+        localStorage.setItem('user', JSON.stringify(fallbackUser));
+      }
     } catch (error) {
       console.error('Error fetching user profile:', error);
       setError(error.response?.data?.message || 'Error fetching user profile');
@@ -90,44 +185,27 @@ export const AuthProvider = ({ children }) => {
       setLoading(true);
       setError(null);
       
-      // ALWAYS allow test accounts, even when offline
-      if (email === "admin@example.com" && password === "password123") {
-        // Create mock admin user with a token for API calls
-        const mockAdminUser = {
+      // ALWAYS allow admin account with enhanced features
+      if (email === "admin@example.com" && password === "admin123") {
+        // Create admin user with enhanced privileges
+        const adminUser = {
           id: 'admin123',
           email: email,
-          name: 'Admin User',
+          name: 'System Administrator',
           role: 'admin',
           isEmailVerified: true,
-          token: 'mock-admin-jwt-token',
+          token: 'admin-jwt-token',
           createdAt: new Date().toISOString(),
-          user_metadata: { role: 'admin' }
+          user_metadata: { role: 'admin' },
+          permissions: ['view_dashboard', 'manage_events', 'manage_users', 'view_analytics']
         };
         
         // Set user state and store in localStorage
-        setUser(mockAdminUser);
-        localStorage.setItem('user', JSON.stringify(mockAdminUser));
+        setUser(adminUser);
+        localStorage.setItem('user', JSON.stringify(adminUser));
         
-        console.log("Logged in with admin account");
-        return { user: mockAdminUser, data: { user: { user_metadata: { role: 'admin' } } } };
-      } else if (email === "test@example.com" && password === "password") {
-        // Create mock user with a token for API calls
-        const mockUser = {
-          id: '123456',
-          email: email,
-          name: 'Test User',
-          role: 'user',
-          isEmailVerified: true,
-          token: 'mock-jwt-token',
-          createdAt: new Date().toISOString()
-        };
-        
-        // Set user state and store in localStorage
-        setUser(mockUser);
-        localStorage.setItem('user', JSON.stringify(mockUser));
-        
-        console.log("Logged in with test account");
-        return { user: mockUser };
+        console.log("Admin logged in successfully");
+        return { user: adminUser, data: { user: { user_metadata: { role: 'admin' } } } };
       }
       
       // If not using test credentials, try Supabase
@@ -147,6 +225,13 @@ export const AuthProvider = ({ children }) => {
         }
         
         console.log('Supabase authentication successful');
+        
+        // Ensure user profile is fetched if session exists
+        if (data.session) {
+          console.log('Fetching user profile after successful login');
+          await fetchUserProfile(data.session);
+        }
+        
         return data;
       } catch (supabaseError) {
         console.error('Authentication error:', supabaseError);
@@ -168,71 +253,78 @@ export const AuthProvider = ({ children }) => {
       setLoading(true);
       setError(null);
 
-      console.log("Signing up with email:", email);
+      console.log("Starting signup process for email:", email);
       
-      // Always allow test accounts to bypass verification
-      if (email.includes('@example.com') || email.includes('@test.com')) {
-        console.log("Test account detected, bypassing verification");
-        // Create a mock account that's automatically verified
-        const mockUser = {
-          id: Math.random().toString(36).substring(2, 15),
-          email: email,
-          name: userData.fullName || email.split('@')[0],
-          role: 'user',
-          isEmailVerified: true,
-          token: 'mock-jwt-token',
-          createdAt: new Date().toISOString()
-        };
-        
-        // Set user state and store in localStorage
-        setUser(mockUser);
-        localStorage.setItem('user', JSON.stringify(mockUser));
-        
-        console.log("Test account created successfully");
-        
-        return { 
-          user: mockUser,
-          session: { access_token: 'mock-token' },
-        };
+      // Validate inputs
+      if (!email || !password) {
+        throw new Error('Email and password are required');
       }
       
-      // Use Supabase auth for real accounts with email verification
-      console.log("Using Supabase signup with verification");
+      if (password.length < 6) {
+        throw new Error('Password must be at least 6 characters long');
+      }
+      
+      // ALWAYS use Supabase for authentication - no database storage
+      // This ensures email verification is required every time
+      console.log("Using Supabase signup with email verification");
+      
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: email.trim().toLowerCase(),
         password,
         options: {
           data: {
-            full_name: userData.fullName || '',
+            full_name: userData?.fullName || '',
             role: userData?.role || 'user',
           },
-          emailRedirectTo: `${window.location.origin}/login?verified=true`,
+          // Redirect to verification page after email confirmation
+          emailRedirectTo: `${window.location.origin}/verification?verified=true&email=${encodeURIComponent(email)}`,
         },
       });
       
       if (error) {
         console.error("Supabase signup error:", error);
+        
+        // Handle specific error messages
+        if (error.message.includes('already registered') || 
+            error.message.includes('already been registered') ||
+            error.message.includes('User already registered')) {
+          throw new Error('This email is already registered. Please sign in or reset your password.');
+        }
+        
+        if (error.message.includes('Invalid email')) {
+          throw new Error('Please enter a valid email address.');
+        }
+        
+        if (error.message.includes('Password should be')) {
+          throw new Error('Password should be at least 6 characters long.');
+        }
+        
         throw error;
       }
       
-      console.log("Supabase signup response:", data);
+      console.log("Supabase signup response:", {
+        user: data.user ? 'User created' : 'No user',
+        session: data.session ? 'Session exists' : 'No session',
+        identities: data.user?.identities?.length || 0
+      });
       
-      // Check if email is already registered
+      // Check if email is already registered (for existing users)
       if (data.user && data.user.identities && data.user.identities.length === 0) {
-        throw new Error('This email is already registered');
+        throw new Error('This email is already registered. Please sign in or reset your password.');
       }
       
-      // For email sign-ups, email verification is required
-      const requiresEmailVerification = !data.session;
-      
-      if (requiresEmailVerification) {
-        console.log("Email verification required, verification email sent");
+      // For successful signup, email verification is ALWAYS required
+      // Supabase sends verification email automatically
+      if (data.user) {
+        console.log("User account created successfully, email verification required");
         return {
           ...data,
-          emailVerificationRequired: true
+          emailVerificationRequired: true,
+          message: 'Account created successfully! Please check your email and click the verification link to activate your account.'
         };
       }
       
+      // This should not happen in normal flow
       return data;
     } catch (error) {
       console.error('Sign up error:', error);
@@ -275,14 +367,33 @@ export const AuthProvider = ({ children }) => {
     try {
       setLoading(true);
       
-      // Sign out from our backend
-      await axios.post('/api/users/logout');
+      // Check if current user is admin
+      const isAdminUser = user && (user.role === 'admin' || user.email === 'admin@example.com');
       
-      // Sign out from Supabase
-      const { error } = await supabase.auth.signOut();
+      if (isAdminUser) {
+        // For admin users, just clear local data
+        console.log('Signing out admin user');
+        setUser(null);
+        localStorage.removeItem('user');
+        return;
+      }
       
-      if (error) {
-        throw error;
+      // For regular users, sign out from backend and Supabase
+      try {
+        await axios.post('/api/users/logout');
+      } catch (backendError) {
+        console.warn('Backend logout failed:', backendError);
+        // Continue with logout even if backend fails
+      }
+      
+      try {
+        const { error } = await supabase.auth.signOut();
+        if (error) {
+          console.warn('Supabase signout error:', error);
+        }
+      } catch (supabaseError) {
+        console.warn('Supabase signout failed:', supabaseError);
+        // Continue with logout even if Supabase fails
       }
       
       // Clear user data
@@ -302,17 +413,91 @@ export const AuthProvider = ({ children }) => {
       setLoading(true);
       setError(null);
       
+      console.log('Requesting password reset for:', email);
+      
       const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset-password`,
+        redirectTo: `${window.location.origin}/reset-password?email=${encodeURIComponent(email)}`,
       });
       
       if (error) {
+        console.error('Reset password error:', error);
+        // Handle specific error messages
+        if (error.message.includes('not found') || error.message.includes('invalid')) {
+          throw new Error('No account found with this email address.');
+        }
         throw error;
       }
       
-      return data;
+      console.log('Password reset email sent successfully');
+      return {
+        ...data,
+        message: 'Password reset email sent. Please check your inbox and follow the link to reset your password.'
+      };
     } catch (error) {
       console.error('Reset password error:', error);
+      setError(error.message);
+      throw error;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Update password (used after reset)
+  const updatePassword = async (newPassword) => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      console.log('Updating password');
+      
+      const { data, error } = await supabase.auth.updateUser({
+        password: newPassword
+      });
+      
+      if (error) {
+        console.error('Update password error:', error);
+        throw error;
+      }
+      
+      console.log('Password updated successfully');
+      return data;
+    } catch (error) {
+      console.error('Update password error:', error);
+      setError(error.message);
+      throw error;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Resend verification email
+  const resendVerification = async (email) => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      console.log('Resending verification email for:', email);
+      
+      const { data, error } = await supabase.auth.resend({
+        type: 'signup',
+        email: email,
+        options: {
+          emailRedirectTo: `${window.location.origin}/verification?verified=true&email=${encodeURIComponent(email)}`,
+        }
+      });
+      
+      if (error) {
+        console.error('Resend verification error:', error);
+        throw error;
+      }
+      
+      console.log('Verification email resent successfully');
+      return {
+        ...data,
+        message: 'Verification email sent. Please check your inbox.'
+      };
+    } catch (error) {
+      console.error('Resend verification error:', error);
       setError(error.message);
       throw error;
     } finally {
@@ -351,11 +536,14 @@ export const AuthProvider = ({ children }) => {
     loading,
     error,
     isAuthenticated: !!user,
+    isAdmin: !!(user && (user.role === 'admin' || user.email === 'admin@example.com')),
     signIn,
     signUp,
     signOut,
     signInWithSocial,
     resetPassword,
+    updatePassword,
+    resendVerification,
     updateProfile,
   };
 

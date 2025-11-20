@@ -49,6 +49,7 @@ export const connectDB = async () => {
     
   } catch (error) {
     console.error(`Error connecting to MongoDB: ${error.message}`);
-    process.exit(1); // Exit with failure
+    console.error('MongoDB connection failed, but server will continue running');
+    // Don't exit - let the server run with limited functionality
   }
 };

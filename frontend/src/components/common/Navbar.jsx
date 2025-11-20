@@ -17,10 +17,8 @@ const Navbar = () => {
   
   // Check authentication status on load and when user changes
   useEffect(() => {
-    const storedUser = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null;
-    
-    // Determine auth state using both context and localStorage
-    const effectiveUser = user || storedUser;
+    // Only use context user, don't check localStorage to ensure fresh state
+    const effectiveUser = user;
     const isAuthenticated = !!effectiveUser;
     
     setAuthState({
@@ -76,6 +74,17 @@ const Navbar = () => {
                   Dashboard
                 </Link>
               )}
+              {isAuthenticated && authState.user?.role === 'admin' && (
+                <Link 
+                  to="/admin" 
+                  className="border-transparent text-white hover:border-red-500 hover:text-red-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium"
+                >
+                  <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.031 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                  </svg>
+                  Admin Panel
+                </Link>
+              )}
               <Link 
                 to="/about" 
                 className="border-transparent text-white hover:border-violet-500 hover:text-violet-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium"
@@ -99,12 +108,16 @@ const Navbar = () => {
                 >
                   {authState.user?.name ? `Hi, ${authState.user.name.split(' ')[0]}` : 'My Profile'}
                 </Link>
-                <Button
-                  className="bg-red-600 hover:bg-red-700 text-white"
+                <button
                   onClick={handleLogout}
+                  className="flex items-center text-red-400 hover:text-red-300 bg-red-900 hover:bg-red-800 px-4 py-2 rounded-lg transition-colors duration-200 font-medium"
+                  title="Sign Out"
                 >
-                  Logout
-                </Button>
+                  <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                  </svg>
+                  Sign Out
+                </button>
               </div>
             ) : (
               <div className="flex items-center space-x-4">
@@ -112,7 +125,7 @@ const Navbar = () => {
                   className="bg-violet-600 hover:bg-violet-700 text-white"
                   onClick={() => navigate('/login')}
                 >
-                  Login
+                  Sign In
                 </Button>
                 <Button
                   className="bg-red-600 hover:bg-red-700 text-white"

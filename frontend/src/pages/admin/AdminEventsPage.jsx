@@ -6,66 +6,91 @@ function AdminEventsPage() {
   const [events, setEvents] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [sortField, setSortField] = useState('date');
+  const [sortField, setSortField] = useState('createdAt');
   const [sortDirection, setSortDirection] = useState('desc');
-  const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
-
-  // Sample event data for demonstration
-  const mockEvents = [
-    { id: 1, title: 'Chennai Music Festival', category: 'Music', date: '2025-11-15', time: '18:00', location: 'Chennai', organizer: 'Priya Singh', status: 'upcoming', ticketsSold: 245 },
-    { id: 2, title: 'Comedy Night with Kapil', category: 'Comedy', date: '2025-10-25', time: '20:00', location: 'Bangalore', organizer: 'Arjun Reddy', status: 'upcoming', ticketsSold: 189 },
-    { id: 3, title: 'Bharatanatyam Performance', category: 'Dance', date: '2025-11-05', time: '17:30', location: 'Chennai', organizer: 'Lakshmi Nair', status: 'upcoming', ticketsSold: 120 },
-    { id: 4, title: 'IPL Chennai vs Mumbai', category: 'Sports', date: '2025-12-10', time: '19:00', location: 'Chennai', organizer: 'Rahul Dravid', status: 'upcoming', ticketsSold: 5000 },
-    { id: 5, title: 'Web Development Workshop', category: 'Workshop', date: '2025-10-12', time: '10:00', location: 'Hyderabad', organizer: 'Vikram Patel', status: 'completed', ticketsSold: 45 },
-    { id: 6, title: 'Art Exhibition', category: 'Exhibition', date: '2025-09-28', time: '09:00', location: 'Delhi', organizer: 'Meera Sharma', status: 'completed', ticketsSold: 75 },
-    { id: 7, title: 'Tech Conference 2025', category: 'Conference', date: '2025-11-20', time: '09:30', location: 'Bangalore', organizer: 'Amit Shah', status: 'upcoming', ticketsSold: 320 },
-    { id: 8, title: 'Diwali Cultural Show', category: 'Festival', date: '2025-11-01', time: '18:30', location: 'Mumbai', organizer: 'Raj Kumar', status: 'upcoming', ticketsSold: 450 },
-    { id: 9, title: 'Classical Music Night', category: 'Music', date: '2025-10-18', time: '19:00', location: 'Chennai', organizer: 'Nirmala Devi', status: 'upcoming', ticketsSold: 210 },
-    { id: 10, title: 'Startup Pitch Event', category: 'Business', date: '2025-10-30', time: '14:00', location: 'Pune', organizer: 'Sachin Tendulkar', status: 'upcoming', ticketsSold: 85 },
-    { id: 11, title: 'Poetry Slam', category: 'Literature', date: '2025-09-15', time: '17:00', location: 'Kolkata', organizer: 'MS Dhoni', status: 'completed', ticketsSold: 60 },
-    { id: 12, title: 'Photography Workshop', category: 'Workshop', date: '2025-11-08', time: '11:00', location: 'Chennai', organizer: 'Virat Kohli', status: 'upcoming', ticketsSold: 30 },
-    { id: 13, title: 'Food Festival', category: 'Festival', date: '2025-12-05', time: '12:00', location: 'Mumbai', organizer: 'Rohit Sharma', status: 'upcoming', ticketsSold: 750 },
-    { id: 14, title: 'Yoga Retreat', category: 'Health', date: '2025-11-12', time: '06:30', location: 'Rishikesh', organizer: 'Priya Singh', status: 'upcoming', ticketsSold: 40 },
-    { id: 15, title: 'Film Screening', category: 'Cinema', date: '2025-10-22', time: '19:30', location: 'Chennai', organizer: 'Arjun Reddy', status: 'upcoming', ticketsSold: 175 },
+  const [pageSize, setPageSize] = useState(10);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  
+  // Sample event data
+  const sampleEvents = [
+    {
+      id: '1',
+      title: 'Music Festival 2025',
+      description: 'A weekend of amazing music performances',
+      category: 'Music',
+      location: 'Central Park, New York',
+      eventDate: '2025-11-15',
+      price: 89.99,
+      tickets: {
+        available: 1200,
+        sold: 800
+      },
+      status: 'published',
+      createdAt: '2025-06-12'
+    },
+    {
+      id: '2',
+      title: 'Tech Conference',
+      description: 'Learn about the latest in AI and machine learning',
+      category: 'Technology',
+      location: 'Convention Center, San Francisco',
+      eventDate: '2025-12-10',
+      price: 299.99,
+      tickets: {
+        available: 500,
+        sold: 350
+      },
+      status: 'published',
+      createdAt: '2025-07-23'
+    },
+    {
+      id: '3',
+      title: 'Comedy Night',
+      description: 'An evening of laughter with top comedians',
+      category: 'Entertainment',
+      location: 'Laugh Factory, Los Angeles',
+      eventDate: '2025-10-05',
+      price: 49.99,
+      tickets: {
+        available: 300,
+        sold: 120
+      },
+      status: 'draft',
+      createdAt: '2025-08-01'
+    }
   ];
 
   useEffect(() => {
-    // Simulate API call to fetch events
-    const fetchEvents = async () => {
-      try {
-        setTimeout(() => {
-          setEvents(mockEvents);
-          setIsLoading(false);
-        }, 800);
-      } catch (error) {
-        console.error('Error fetching events:', error);
-        setIsLoading(false);
-      }
-    };
-
-    fetchEvents();
+    // In a real app, this would fetch data from an API
+    setTimeout(() => {
+      setEvents(sampleEvents);
+      setIsLoading(false);
+    }, 800);
   }, []);
 
-  // Get unique categories for filter dropdown
-  const categories = ['all', ...new Set(events.map(event => event.category))];
-
-  // Handle search and filtering
+  // Filter events based on search query and filters
   const filteredEvents = events.filter(event => {
-    // Filter by search query
-    const matchesQuery = 
-      event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      event.organizer.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      event.location.toLowerCase().includes(searchQuery.toLowerCase());
+    // Search query filter
+    if (searchQuery && !event.title.toLowerCase().includes(searchQuery.toLowerCase())) {
+      return false;
+    }
     
-    // Filter by category
-    const matchesCategory = selectedCategory === 'all' || event.category === selectedCategory;
+    // Status filter
+    if (statusFilter !== 'all' && event.status !== statusFilter) {
+      return false;
+    }
     
-    return matchesQuery && matchesCategory;
+    // Category filter
+    if (categoryFilter !== 'all' && event.category !== categoryFilter) {
+      return false;
+    }
+    
+    return true;
   });
 
-  // Handle sorting
+  // Sort events
   const sortedEvents = [...filteredEvents].sort((a, b) => {
     if (a[sortField] < b[sortField]) {
       return sortDirection === 'asc' ? -1 : 1;
@@ -76,141 +101,70 @@ function AdminEventsPage() {
     return 0;
   });
 
-  // Handle pagination
-  const totalPages = Math.ceil(sortedEvents.length / pageSize);
+  // Pagination
   const paginatedEvents = sortedEvents.slice(
     (currentPage - 1) * pageSize,
     currentPage * pageSize
   );
 
+  // Handle sort
   const handleSort = (field) => {
-    if (sortField === field) {
+    if (field === sortField) {
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
     } else {
       setSortField(field);
       setSortDirection('asc');
     }
   };
-  
-  const handleExportEvents = () => {
-    exportEventData(filteredEvents);
-  };
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-red-500"></div>
-      </div>
-    );
-  }
+  // Categories for filter
+  const categories = ['all', 'Music', 'Technology', 'Entertainment'];
+  
+  // Statuses for filter
+  const statuses = ['all', 'draft', 'published', 'cancelled', 'completed'];
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-white">Event Management</h1>
-        <div className="flex space-x-3">
-          <button
-            onClick={handleExportEvents}
-            className="flex items-center bg-violet-700 hover:bg-violet-600 text-white px-4 py-2 rounded-lg transition-colors"
-          >
-            <svg className="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            Export Data
-          </button>
+    <div className="p-4 md:p-6">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+        <h1 className="text-2xl font-semibold text-white">Event Management</h1>
+        
+        <div className="flex items-center space-x-2">
           <Link 
-            to="/admin/events/create"
-            className="flex items-center bg-red-700 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-colors"
+            to="/admin/events/create" 
+            className="bg-violet-500 hover:bg-violet-600 text-white px-4 py-2 rounded-md transition-colors"
           >
-            <svg className="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-            </svg>
-            Create Event
+            Add New Event
           </Link>
-        </div>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-gray-900 border border-red-900/20 rounded-xl p-4 shadow-lg">
-          <div className="flex items-center">
-            <div className="bg-red-900/20 p-3 rounded-lg mr-3">
-              <svg className="h-5 w-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-            </div>
-            <div>
-              <p className="text-sm text-gray-400">Total Events</p>
-              <p className="text-xl font-bold text-white">{events.length}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-gray-900 border border-blue-900/20 rounded-xl p-4 shadow-lg">
-          <div className="flex items-center">
-            <div className="bg-blue-900/20 p-3 rounded-lg mr-3">
-              <svg className="h-5 w-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-            <div>
-              <p className="text-sm text-gray-400">Upcoming Events</p>
-              <p className="text-xl font-bold text-white">{events.filter(e => e.status === 'upcoming').length}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-gray-900 border border-green-900/20 rounded-xl p-4 shadow-lg">
-          <div className="flex items-center">
-            <div className="bg-green-900/20 p-3 rounded-lg mr-3">
-              <svg className="h-5 w-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
-              </svg>
-            </div>
-            <div>
-              <p className="text-sm text-gray-400">Completed Events</p>
-              <p className="text-xl font-bold text-white">{events.filter(e => e.status === 'completed').length}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-gray-900 border border-violet-900/20 rounded-xl p-4 shadow-lg">
-          <div className="flex items-center">
-            <div className="bg-violet-900/20 p-3 rounded-lg mr-3">
-              <svg className="h-5 w-5 text-violet-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
-              </svg>
-            </div>
-            <div>
-              <p className="text-sm text-gray-400">Total Tickets Sold</p>
-              <p className="text-xl font-bold text-white">{events.reduce((sum, e) => sum + e.ticketsSold, 0).toLocaleString()}</p>
-            </div>
-          </div>
+          <button
+            onClick={() => exportEventData(events, 'events-data')}
+            className="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md transition-colors"
+          >
+            Export CSV
+          </button>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="bg-gray-900 border border-red-900/20 rounded-xl p-4 shadow-lg">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
-            <input
-              type="text"
-              placeholder="Search by title, organizer, or location..."
-              className="block w-full bg-black/40 border border-red-900/20 rounded-lg pl-10 pr-4 py-2 text-white focus:ring-red-500 focus:border-red-500"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-
+      <div className="bg-black/20 rounded-lg p-4 mb-6 grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div>
+          <label htmlFor="search" className="block text-sm text-gray-400 mb-1">Search</label>
+          <input
+            id="search"
+            type="text"
+            placeholder="Search events..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full p-2 rounded bg-gray-900 border border-gray-700 text-white"
+          />
+        </div>
+        
+        <div>
+          <label htmlFor="categoryFilter" className="block text-sm text-gray-400 mb-1">Category</label>
           <select
-            className="block w-full bg-black/40 border border-red-900/20 rounded-lg px-4 py-2 text-white focus:ring-red-500 focus:border-red-500"
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
+            id="categoryFilter"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="w-full p-2 rounded bg-gray-900 border border-gray-700 text-white"
           >
             {categories.map(category => (
               <option key={category} value={category}>
@@ -218,201 +172,200 @@ function AdminEventsPage() {
               </option>
             ))}
           </select>
-
+        </div>
+        
+        <div>
+          <label htmlFor="statusFilter" className="block text-sm text-gray-400 mb-1">Status</label>
           <select
-            className="block w-full bg-black/40 border border-red-900/20 rounded-lg px-4 py-2 text-white focus:ring-red-500 focus:border-red-500"
+            id="statusFilter"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="w-full p-2 rounded bg-gray-900 border border-gray-700 text-white"
+          >
+            {statuses.map(status => (
+              <option key={status} value={status}>
+                {status === 'all' ? 'All Statuses' : status.charAt(0).toUpperCase() + status.slice(1)}
+              </option>
+            ))}
+          </select>
+        </div>
+        
+        <div>
+          <label htmlFor="pageSize" className="block text-sm text-gray-400 mb-1">Items per page</label>
+          <select
+            id="pageSize"
             value={pageSize}
             onChange={(e) => setPageSize(Number(e.target.value))}
+            className="w-full p-2 rounded bg-gray-900 border border-gray-700 text-white"
           >
-            <option value="10">10 per page</option>
-            <option value="25">25 per page</option>
-            <option value="50">50 per page</option>
-            <option value="100">100 per page</option>
+            <option value={5}>5</option>
+            <option value={10}>10</option>
+            <option value={25}>25</option>
+            <option value={50}>50</option>
           </select>
         </div>
       </div>
 
       {/* Events Table */}
-      <div className="bg-gray-900 border border-red-900/20 rounded-xl shadow-lg overflow-hidden">
+      <div className="bg-black/20 overflow-hidden rounded-lg border border-gray-800">
         <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="bg-black/40">
+          <table className="min-w-full divide-y divide-gray-800">
+            <thead className="bg-gray-900/50">
+              <tr>
                 <th 
-                  className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider cursor-pointer hover:text-white"
+                  className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider cursor-pointer"
                   onClick={() => handleSort('title')}
                 >
-                  <div className="flex items-center">
-                    Title
+                  <div className="flex items-center space-x-1">
+                    <span>Event Title</span>
                     {sortField === 'title' && (
-                      <svg className="h-4 w-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={
-                          sortDirection === 'asc' ? "M5 15l7-7 7 7" : "M19 9l-7 7-7-7"
-                        } />
-                      </svg>
+                      <span>{sortDirection === 'asc' ? '' : ''}</span>
                     )}
                   </div>
                 </th>
                 <th 
-                  className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider cursor-pointer hover:text-white"
+                  className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider cursor-pointer"
                   onClick={() => handleSort('category')}
                 >
-                  <div className="flex items-center">
-                    Category
+                  <div className="flex items-center space-x-1">
+                    <span>Category</span>
                     {sortField === 'category' && (
-                      <svg className="h-4 w-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={
-                          sortDirection === 'asc' ? "M5 15l7-7 7 7" : "M19 9l-7 7-7-7"
-                        } />
-                      </svg>
+                      <span>{sortDirection === 'asc' ? '' : ''}</span>
                     )}
                   </div>
                 </th>
                 <th 
-                  className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider cursor-pointer hover:text-white"
-                  onClick={() => handleSort('date')}
+                  className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider cursor-pointer"
+                  onClick={() => handleSort('eventDate')}
                 >
-                  <div className="flex items-center">
-                    Date
-                    {sortField === 'date' && (
-                      <svg className="h-4 w-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={
-                          sortDirection === 'asc' ? "M5 15l7-7 7 7" : "M19 9l-7 7-7-7"
-                        } />
-                      </svg>
+                  <div className="flex items-center space-x-1">
+                    <span>Date</span>
+                    {sortField === 'eventDate' && (
+                      <span>{sortDirection === 'asc' ? '' : ''}</span>
                     )}
                   </div>
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Location</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Organizer</th>
                 <th 
-                  className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider cursor-pointer hover:text-white"
+                  className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider cursor-pointer"
                   onClick={() => handleSort('status')}
                 >
-                  <div className="flex items-center">
-                    Status
+                  <div className="flex items-center space-x-1">
+                    <span>Status</span>
                     {sortField === 'status' && (
-                      <svg className="h-4 w-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={
-                          sortDirection === 'asc' ? "M5 15l7-7 7 7" : "M19 9l-7 7-7-7"
-                        } />
-                      </svg>
+                      <span>{sortDirection === 'asc' ? '' : ''}</span>
                     )}
                   </div>
                 </th>
-                <th 
-                  className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider cursor-pointer hover:text-white"
-                  onClick={() => handleSort('ticketsSold')}
-                >
-                  <div className="flex items-center">
-                    Tickets Sold
-                    {sortField === 'ticketsSold' && (
-                      <svg className="h-4 w-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={
-                          sortDirection === 'asc' ? "M5 15l7-7 7 7" : "M19 9l-7 7-7-7"
-                        } />
-                      </svg>
-                    )}
-                  </div>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-400 uppercase tracking-wider">
+                  Actions
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-400 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-800">
-              {paginatedEvents.map((event) => (
-                <tr key={event.id} className="hover:bg-black/20">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-white">{event.title}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
-                    <span className="px-2 py-1 text-xs rounded-full bg-red-900/20 text-red-400">
-                      {event.category}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
-                    {new Date(event.date).toLocaleDateString()} at {event.time}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{event.location}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{event.organizer}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
-                    <span className={`px-2 py-1 text-xs rounded-full ${
-                      event.status === 'upcoming' ? 'bg-blue-900/20 text-blue-400' : 
-                      'bg-green-900/20 text-green-400'
-                    }`}>
-                      {event.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{event.ticketsSold}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <div className="flex justify-end space-x-2">
-                      <button className="text-violet-400 hover:text-violet-300">
-                        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                      </button>
-                      <button className="text-blue-400 hover:text-blue-300">
-                        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                        </svg>
-                      </button>
-                      <button className="text-red-400 hover:text-red-300">
-                        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                      </button>
-                    </div>
+            <tbody className="divide-y divide-gray-800 bg-black/20">
+              {isLoading ? (
+                <tr>
+                  <td colSpan="5" className="px-6 py-4 text-center text-gray-400">
+                    Loading events...
                   </td>
                 </tr>
-              ))}
+              ) : paginatedEvents.length === 0 ? (
+                <tr>
+                  <td colSpan="5" className="px-6 py-4 text-center text-gray-400">
+                    No events found
+                  </td>
+                </tr>
+              ) : (
+                paginatedEvents.map((event) => (
+                  <tr key={event.id} className="hover:bg-gray-800/30">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-white">
+                      {event.title}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                      {event.category || 'N/A'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                      {new Date(event.eventDate).toLocaleDateString()}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
+                        ${event.status === 'published' ? 'bg-green-100 text-green-800' : ''}
+                        ${event.status === 'draft' ? 'bg-yellow-100 text-yellow-800' : ''}
+                        ${event.status === 'cancelled' ? 'bg-red-100 text-red-800' : ''}
+                        ${event.status === 'completed' ? 'bg-blue-100 text-blue-800' : ''}
+                      `}>
+                        {event.status?.charAt(0).toUpperCase() + event.status?.slice(1) || 'N/A'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <div className="flex justify-end space-x-2">
+                        <Link to={`/events/${event.id}`} className="text-violet-400 hover:text-violet-300" title="View Event">
+                          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                          </svg>
+                        </Link>
+                        <Link to={`/admin/events/edit/${event.id}`} className="text-yellow-500 hover:text-yellow-400" title="Edit Event">
+                          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                          </svg>
+                        </Link>
+                        <button 
+                          onClick={() => {
+                            if(window.confirm(`Are you sure you want to delete ${event.title}?`)) {
+                              // In a real app, this would call an API
+                              alert('Delete feature will be implemented in the future');
+                            }
+                          }} 
+                          className="text-red-400 hover:text-red-300"
+                          title="Delete Event"
+                        >
+                          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
 
         {/* Pagination */}
-        <div className="px-6 py-4 bg-black/20 border-t border-red-900/20 flex items-center justify-between">
+        <div className="px-6 py-4 bg-black/20 border-t border-gray-800 flex items-center justify-between">
           <div className="text-sm text-gray-400">
-            Showing <span className="font-medium text-white">{(currentPage - 1) * pageSize + 1}</span> to{' '}
+            Showing <span className="font-medium text-white">{filteredEvents.length > 0 ? (currentPage - 1) * pageSize + 1 : 0}</span> to{' '}
             <span className="font-medium text-white">
               {Math.min(currentPage * pageSize, filteredEvents.length)}
             </span>{' '}
-            of <span className="font-medium text-white">{filteredEvents.length}</span> events
+            of <span className="font-medium text-white">{filteredEvents.length}</span> results
           </div>
           
           <div className="flex space-x-2">
             <button
-              onClick={() => setCurrentPage(Math.max(currentPage - 1, 1))}
+              onClick={() => setCurrentPage(currentPage - 1)}
               disabled={currentPage === 1}
-              className={`px-3 py-1 rounded-md ${
+              className={`px-3 py-1 rounded ${
                 currentPage === 1
                   ? 'bg-gray-800 text-gray-500 cursor-not-allowed'
-                  : 'bg-black/40 text-gray-300 hover:bg-black/60'
+                  : 'bg-gray-700 text-white hover:bg-gray-600'
               }`}
             >
               Previous
             </button>
             
-            <div className="flex space-x-1">
-              {[...Array(totalPages).keys()].map(page => (
-                <button
-                  key={page}
-                  onClick={() => setCurrentPage(page + 1)}
-                  className={`px-3 py-1 rounded-md ${
-                    currentPage === page + 1
-                      ? 'bg-red-900/40 text-white'
-                      : 'bg-black/40 text-gray-300 hover:bg-black/60'
-                  }`}
-                >
-                  {page + 1}
-                </button>
-              ))}
-            </div>
+            <span className="px-3 py-1 bg-violet-600 text-white rounded">
+              {currentPage}
+            </span>
             
             <button
-              onClick={() => setCurrentPage(Math.min(currentPage + 1, totalPages))}
-              disabled={currentPage === totalPages}
-              className={`px-3 py-1 rounded-md ${
-                currentPage === totalPages
+              onClick={() => setCurrentPage(currentPage + 1)}
+              disabled={currentPage * pageSize >= filteredEvents.length}
+              className={`px-3 py-1 rounded ${
+                currentPage * pageSize >= filteredEvents.length
                   ? 'bg-gray-800 text-gray-500 cursor-not-allowed'
-                  : 'bg-black/40 text-gray-300 hover:bg-black/60'
+                  : 'bg-gray-700 text-white hover:bg-gray-600'
               }`}
             >
               Next

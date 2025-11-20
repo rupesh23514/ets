@@ -57,7 +57,7 @@ function EventCard({ event, onClick }) {
       
       <CardFooter className="flex items-center justify-between pt-2">
         <div className="font-medium">
-          {event.ticketPrice === 0 ? 'Free' : `$${event.ticketPrice?.toFixed(2) || '99.99'}`}
+          {event.ticketPrice === 0 ? 'Free' : `₹${event.ticketPrice?.toFixed(2) || '99.99'}`}
         </div>
         <Link to={`/events/${event._id || event.id}`}>
           <Button size="sm">View Details</Button>
